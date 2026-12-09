@@ -204,10 +204,12 @@ public class ResumeService {
         List<VersionSummary> list = versions.findByResumeIdOrderByVersionNoAsc(r.getId()).stream()
                 .map(v -> {
                     BigDecimal avg = reviews.averageScore(v.getId());
+                    Object[] pins = annotations.pinCounts(v.getId()).get(0);
                     return new VersionSummary(v.getId(), v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
                             v.getPageCount(), (int) reviews.countByVersion(v.getId()),
                             avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0), v.isPaused(),
-                            v.isPrivacyFlagOpen(), v.isPrivacyFlagOpen() ? v.getPrivacyFlagPage() : null);
+                            v.isPrivacyFlagOpen(), v.isPrivacyFlagOpen() ? v.getPrivacyFlagPage() : null,
+                            ((Number) pins[0]).intValue(), ((Number) pins[1]).intValue());
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), r.getReviewFocus(), list);

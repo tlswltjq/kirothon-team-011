@@ -185,6 +185,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - `Annotation.category`, `ReviewService.validatePins`, 평가 화면의 분류 선택, 내 이력서 화면의 분류 표시·통계·내려받기
   - 분류 필터(`renderCategoryFilter`)
   - _요구사항: 38.1~38.5_
+- [x] 40. 확장 27: 버전별 반영 현황 (2026-12-09 구현)
+  - `AnnotationRepository.pinCounts`, 버전 요약의 `pinCount`·`resolvedPinCount`, 버전 줄 표시
+  - _요구사항: 39.1~39.2_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

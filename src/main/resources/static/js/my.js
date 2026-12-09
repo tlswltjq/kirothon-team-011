@@ -253,6 +253,8 @@ async function openResume(resumeId, autoOpen) {
         el('span', { text: published ? `게시 ${fmtTime(v.publishedAt)}` : '게시 전' }),
         el('span', { text: published ? fmtScore(v.averageScore) : '-' }),
         el('span', { text: `평가 ${v.reviewCount}개` }));
+      // 버전별 반영 현황(요구사항 39): 평가를 열지 않아도 핀을 얼마나 처리했는지 보인다.
+      if (v.pinCount > 0) li.appendChild(el('span', { text: `핀 ${v.pinCount}개 중 ${v.resolvedPinCount}개 반영`, cls: 'my-pinsum', attrs: { 'data-pinsum': v.versionNo } }));
       if (v.newReviewCount > 0) li.appendChild(el('span', { text: `새 평가 ${v.newReviewCount}개`, cls: 'my-badge my-new' }));
       if (published) {
         const btn = el('button', { text: '평가 보기', attrs: { type: 'button' } });
@@ -609,6 +611,9 @@ function renderProgress() {
   const node = $('pin-progress');
   node.hidden = all.length === 0;
   node.textContent = `핀 ${all.length}개 중 ${done}개 반영`;
+  // 버전 목록의 같은 숫자도 맞춘다(요구사항 39).
+  const row = document.querySelector(`#version-list [data-pinsum="${state.versionNo}"]`);
+  if (row) row.textContent = `핀 ${all.length}개 중 ${done}개 반영`;
 }
 
 async function toggleResolved(r, p, box) {

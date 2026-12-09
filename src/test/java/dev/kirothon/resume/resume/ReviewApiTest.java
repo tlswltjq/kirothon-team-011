@@ -679,6 +679,18 @@ class ReviewApiTest {
                 .getResponse().getContentAsString();
         assertThat((Boolean) JsonPath.read(list, "$[0].pins[0].resolved")).isFalse();
         assertThat((Boolean) JsonPath.read(list, "$[0].pins[1].resolved")).isTrue();
+        // 버전 요약에도 반영 현황이 나온다(요구사항 39). 숨긴 평가의 핀은 세지 않는다.
+        String detailUrl = "/api/my/resumes/" + p.resumeId();
+        String detail = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].pinCount")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].resolvedPinCount")).isEqualTo(1);
+        mvc.perform(put(base + "/reviews/1/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"));
+        detail = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].pinCount")).isZero();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].resolvedPinCount")).isZero();
+        mvc.perform(put(base + "/reviews/1/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":false}"));
 
         assertThat(mvc.perform(put(base + "/pins/1/2").header("X-Anon-Token", owner)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":false}")).andReturn()

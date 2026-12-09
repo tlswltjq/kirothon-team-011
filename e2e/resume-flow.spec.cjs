@@ -509,6 +509,7 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await page.locator('input[data-resolve="1-1"]').check();
   await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
   await expect(page.locator('.my-pin[data-key="1-1"]')).toHaveClass(/my-pin-done/);
+  await expect(page.locator('#version-list [data-pinsum="1"]')).toHaveText('핀 7개 중 1개 반영');
   await page.reload();
   await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
   await expect(page.locator('input[data-resolve="1-1"]')).toBeChecked();

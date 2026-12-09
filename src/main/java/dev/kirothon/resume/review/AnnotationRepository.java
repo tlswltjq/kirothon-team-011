@@ -21,4 +21,9 @@ public interface AnnotationRepository extends JpaRepository<Annotation, Long> {
     @Query("delete from Annotation a where a.reviewId in "
             + "(select rv.id from Review rv where rv.versionId in :versionIds)")
     int deleteByVersions(@Param("versionIds") Collection<UUID> versionIds);
+
+    /** 버전의 핀 수와 반영된 핀 수(숨긴 평가의 핀은 뺀다): [전체, 반영]. */
+    @Query("select count(a), coalesce(sum(case when a.resolvedAt is not null then 1 else 0 end), 0) from Annotation a"
+            + " where a.reviewId in (select rv.id from Review rv where rv.versionId = :versionId and rv.hiddenAt is null)")
+    List<Object[]> pinCounts(@Param("versionId") UUID versionId);
 }

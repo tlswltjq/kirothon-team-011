@@ -40,7 +40,8 @@ public final class ResumeViews {
     /** versionId는 주인이 평가 부탁 링크를 만들 때 쓴다(요구사항 34). */
     public record VersionSummary(UUID versionId, int versionNo, String status, Instant publishedAt, int pageCount,
                                  int reviewCount, Double averageScore, int newReviewCount, boolean paused,
-                                 boolean privacyFlagged, Integer privacyFlagPage) {
+                                 boolean privacyFlagged, Integer privacyFlagPage,
+                                 int pinCount, int resolvedPinCount) {
     }
 
     public record MetaRequest(String title, String targetRole, String reviewFocus) {
