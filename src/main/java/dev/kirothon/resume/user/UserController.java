@@ -32,8 +32,11 @@ public class UserController {
     private final AnonUserRepository users;
     private final RecoveryService recovery;
     private final ResumeService resumes;
+    private final SignupLimiter signups;
 
-    public UserController(AnonUserRepository users, RecoveryService recovery, ResumeService resumes) {
+    public UserController(AnonUserRepository users, RecoveryService recovery, ResumeService resumes,
+                          SignupLimiter signups) {
+        this.signups = signups;
         this.users = users;
         this.recovery = recovery;
         this.resumes = resumes;
@@ -66,7 +69,12 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreateUserResponse create(@Valid @RequestBody CreateUserRequest request) {
+    public CreateUserResponse create(@Valid @RequestBody CreateUserRequest request,
+                                     jakarta.servlet.http.HttpServletRequest http) {
+        if (!signups.tryAcquire(http.getRemoteAddr())) {
+            throw new dev.kirothon.resume.web.ApiException(HttpStatus.TOO_MANY_REQUESTS, "SIGNUP_RATE_LIMITED",
+                    "이 네트워크에서 잠시 동안 새로 시작할 수 없습니다. 한 시간 뒤 다시 시도해 주세요.");
+        }
         String token = TokenHasher.newToken();
         String code = TokenHasher.newRecoveryCode();
         users.save(new AnonUser(request.nickname(), TokenHasher.sha256Hex(token), recoveryHash(code)));
