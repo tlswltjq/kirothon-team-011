@@ -371,7 +371,8 @@ function resetLoaded() {
   $('export-btn').disabled = true;
 }
 
-async function openVersion(resumeId, v) {
+// keep: 같은 버전을 다시 여는 경우(숨기기·다시 보기 뒤)에 고른 필터 { filter, catFilter }를 유지한다.
+async function openVersion(resumeId, v, keep) {
   const seq = ++state.seq;
   resetLoaded();
   state.versionNo = v.versionNo;
@@ -402,8 +403,8 @@ async function openVersion(resumeId, v) {
     refreshListRows();
     state.version = v;
     state.wraps = wraps;
-    state.filter = null;
-    state.catFilter = null;
+    state.filter = keep ? keep.filter : null;
+    state.catFilter = keep ? keep.catFilter : null;
     $('export-btn').disabled = false;
     renderFilter();
     renderFiltered();
@@ -691,9 +692,10 @@ async function setHidden(r, hidden, btn) {
     // 평균과 평가 수가 바뀌므로 버전 목록·추이·상세를 다시 불러온다.
     const resumeId = state.resumeId;
     const no = state.versionNo;
+    const keep = { filter: state.filter, catFilter: state.catFilter };
     await openResume(resumeId, false);
     const v = (state.versions || []).find((x) => x.versionNo === no);
-    if (v) await openVersion(resumeId, v);
+    if (v) await openVersion(resumeId, v, keep);
   } catch (e) {
     btn.disabled = false;
     setStatus(`바꾸지 못했어요. ${errorText(e)}`);

@@ -540,6 +540,17 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await page.locator('button[data-hide="3"]').click();
   await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
   await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
+  // 숨기기·다시 보기 뒤에도 고른 분류 필터가 남는다.
+  await page.locator('#category-filter button[data-cat="CONTENT"]').click();
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(4);
+  await page.locator('button[data-hide="3"]').click();
+  await expect(page.locator('#review-list li.my-hidden')).toHaveCount(1);
+  await expect(page.locator('#category-filter button[data-cat="CONTENT"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(3);
+  await page.locator('button[data-hide="3"]').click();
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(4);
+  await page.locator('#category-filter button[data-cat="ALL"]').click();
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(7);
 
   // 평가 받기 멈춤: 배지가 붙고 다시 받기로 되돌린다(요구사항 24).
   await page.locator('button[data-pause="1"]').click();
