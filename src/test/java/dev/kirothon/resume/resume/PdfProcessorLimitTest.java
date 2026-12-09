@@ -22,7 +22,7 @@ class PdfProcessorLimitTest {
         CountDownLatch release = new CountDownLatch(1);
         PdfIngestor blocking = new PdfIngestor() {
             @Override
-            public IngestResult ingest(byte[] pdf) {
+            public IngestResult ingest(byte[] pdf, boolean allowNoText) {
                 started.countDown();
                 try {
                     release.await(10, TimeUnit.SECONDS);

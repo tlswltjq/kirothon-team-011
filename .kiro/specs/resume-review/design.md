@@ -88,6 +88,7 @@ sequenceDiagram
 | MyResumeController | 평가·핀 목록(최신순, 평가자 라벨) | `GET /api/my/resumes/{resumeId}/versions/{no}/reviews` | 9.5~9.8 |
 | MyResumeController (미구현, 확장 작업 16) | v(no-1) ↔ v(no) 추출 텍스트 diff | `GET /api/my/resumes/{resumeId}/versions/{no}/diff` | 10.x |
 | MyResumeController | 변경 비교(주인 전용, no-store) | `GET /api/my/resumes/{id}/versions/{no}/diff` → {fromVersionNo, toVersionNo, added, removed, kept, noText, lines[{type: KEPT/REMOVED/ADDED, text}]}. 이전 버전이 없으면 409 `NO_PREVIOUS_VERSION` | 10.x |
+| MyResumeController | 수동 박스 마스킹 추가·삭제(초안만, 주인 전용) | `POST /api/my/resumes/{id}/versions/{no}/manual-masks` {page, x, y, w, h} / `DELETE .../manual-masks/{maskId}` → `OwnerVersionView` | 13.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
 | ReviewController | 평가 제출(핀 + 총평 + 총점) | `POST /api/versions/{versionId}/reviews` → 201, 본문 없음(엔티티·식별자를 돌려주지 않는다. 교차 리뷰 반영 2026-11-14) | 7.5, 7.6, 8.x |
@@ -126,7 +127,7 @@ sequenceDiagram
 4. 쪽수 > 10 → 422 `TOO_MANY_PAGES`. 페이지 `getRotation() != 0` → 422 `UNSUPPORTED_PAGE_ROTATION`.
 5. `PDFTextStripper` 하위 클래스(`setSortByPosition(true)`)의 `writeString(String, List<TextPosition>)`에서 줄마다 `LineText{page, text, charBoxes[]}`를 만든다. 글자 상자 = `(xDirAdj, yDirAdj - heightDir×1.2, widthDirAdj, heightDir×1.4)` (PDF 포인트, 왼쪽 위 원점). 스트리퍼가 넣은 단어 사이 공백은 상자 `null`.
 6. `getUnicode()`가 null이거나 U+FFFD·사설 영역 문자를 포함하면 페이지별 경고(2.13).
-7. 공백 제외 100자 미만 → 422 `NO_TEXT_LAYER`.
+7. 공백 제외 100자 미만 → (작업 15 이후) 거부하지 않고 `noText` 초안을 만든다(13.5). 자동 마스킹 경고를 넣고, 수동 박스가 없으면 게시를 422 `MANUAL_MASK_REQUIRED`로 막는다. `PdfIngestor.ingest(pdf)` 단독 호출은 여전히 422 `NO_TEXT_LAYER`를 던진다.
 8. 이미지 위치: `PDFGraphicsStreamEngine` 하위 클래스의 `drawImage`에서 현재 CTM으로 단위 정사각형 네 꼭짓점을 변환해 외접 사각형을 구하고 y를 뒤집는다(`pageHeight - maxY`). 인라인 이미지와 Form XObject 안의 이미지도 같은 경로로 잡힌다. 이미지 `width×height > 25,000,000` → 422 `PDF_TOO_COMPLEX`.
 - 추출과 렌더링 전체를 단일 스레드 `ExecutorService`에서 실행하고 `future.get(20, SECONDS)` 초과 시 `cancel(true)` 후 422 `PDF_TOO_COMPLEX`(2.9).
 - 모든 검사는 엔티티 저장 전에 끝나므로 실패하면 아무것도 저장하지 않는다(2.11, 5.4).
@@ -297,7 +298,7 @@ sequenceDiagram
 | 5MB 초과 | 413 `FILE_TOO_LARGE` | 2.4 |
 | 10쪽 초과 | 422 `TOO_MANY_PAGES` | 2.5 |
 | 암호화 PDF | 422 `ENCRYPTED_PDF` | 2.6 |
-| 텍스트 레이어 없음 | 422 `NO_TEXT_LAYER` | 2.7 |
+| 텍스트 레이어 없음 | 업로드는 허용(`preview.noText`), 수동 박스 없이 게시하면 422 `MANUAL_MASK_REQUIRED` | 2.7 → 13.5 |
 | 해석 실패 | 422 `PDF_PARSE_FAILED` | 2.8 |
 | 20초 초과·거대 이미지 | 422 `PDF_TOO_COMPLEX` | 2.9 |
 | 회전 페이지 | 422 `UNSUPPORTED_PAGE_ROTATION` | 2.10 |

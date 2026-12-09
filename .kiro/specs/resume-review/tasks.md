@@ -95,8 +95,14 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - 테스트: `LineDiffTest` 8개, `MyResumeApiTest`의 `req10_*` 4개(줄 구분·요약, 동일 텍스트, v1 409, 주인 전용), E2E 1개(필터로 핀 수 변화, v1 → v2 비교)
   - _요구사항: 9.3, 9.4, 9.6, 10.1, 10.2, 10.3, 10.4_
 
-- [ ] 15. 확장 3: 수동 박스 마스킹(2순위)
-  - 미리보기 이미지 위 드래그로 박스 추가·삭제(`MANUAL` 영역), 단어 변경 시 유지, 게시 픽셀 검사 포함, 스캔본 허용(2.7 → 13.5)
+- [x] 15. 확장 3: 수동 박스 마스킹(2순위) (2026-12-09 구현)
+  - API: `POST .../versions/{no}/manual-masks` {page, x, y, w, h}(페이지에 대한 비율 0~1), `DELETE .../manual-masks/{maskId}`. 둘 다 새 `OwnerVersionView`(새 previewHash, `preview.manualMasks[]`, `counts.MANUAL`)를 돌려준다. 근거: `ResumeService.addManualMask`·`deleteManualMask`·`rebuild`, `PdfProcessor.process(pdf, terms, manual)`
+  - 검증(13.3): 페이지 밖, 한 변 4픽셀 미만(150DPI 기준), 페이지당 50개 초과는 400 `VALIDATION_FAILED`, 이전 미리보기 유지. 박스는 픽셀 격자에 맞춰(왼쪽·위 내림, 오른쪽·아래 올림) `mask_region`에 `MANUAL`로 저장
+  - 유지(13.4): 가릴 단어 변경(`replaceTerms`)은 저장된 수동 영역을 그대로 넘겨 다시 그린다. 새 PDF로 초안을 바꾸면 수동 영역은 지운다(다른 문서이므로)
+  - 게시(13.6): 저장된 모든 영역(수동 포함)의 픽셀이 검은지 검사하는 기존 4.4 검사에 포함. 게시 트랜잭션에서 수동 영역이 그사이 바뀌었으면 409 `PREVIEW_OUTDATED`
+  - 스캔본(13.5): 공백 제외 100자 미만이어도 초안을 만들고 `preview.noText=true`와 경고를 넣는다. 스캔본에서 페이지의 80% 이상을 덮는 이미지는 페이지 자체로 보고 자동으로 가리지 않는다(가리면 쪽이 통째로 검게 된다). 보완 규칙: 수동 박스가 하나도 없으면 게시를 422 `MANUAL_MASK_REQUIRED`로 거부한다
+  - 화면: `upload.html`의 '직접 가리기' 카드. '박스 그리기' 토글 후 미리보기 위 드래그(pointer 이벤트, 터치 포함), 박스 위 × 삭제, 목록의 삭제, 키보드용 숫자 입력 폼(`js/upload.js`의 `enableDrawing`·`renderManualOverlays`·`addManualMask`)
+  - 테스트: `ManualMaskApiTest` 6개(추가·삭제와 픽셀, 검증 실패, 50개 상한, 단어 변경 후 유지·게시, 스캔본, 주인 전용), E2E 1개(드래그·삭제·숫자 입력·게시 후 픽셀)
   - _요구사항: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)

@@ -42,9 +42,10 @@
 
 | 기능 | 해결하는 불편 | 코드 위치 |
 |---|---|---|
-| PDF 업로드와 검사(5MB·10쪽·암호화·스캔본·페이지 크기 상한) | 문제 3: 사본을 따로 만들지 않고 PDF 한 번 업로드 | `src/main/java/dev/kirothon/resume/pdf/PdfIngestor.java`, `resume/PdfProcessor.java` |
+| PDF 업로드와 검사(5MB·10쪽·암호화·페이지 크기 상한) | 문제 3: 사본을 따로 만들지 않고 PDF 한 번 업로드 | `src/main/java/dev/kirothon/resume/pdf/PdfIngestor.java`, `resume/PdfProcessor.java` |
 | 자동 마스킹 영역 계산: 이메일·전화·URL 정규식, 지정 단어(이름·회사·학교), 페이지 안의 모든 이미지(사진) | 문제 1·2: 개인정보를 손으로 지우다 빠뜨리는 일 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java` |
 | 페이지를 PNG(150DPI)로 렌더링하고 검은 박스 칠하기, 픽셀 검증 | 문제 2: 디자인은 그대로, 텍스트 복사로도 개인정보가 새지 않음 | `src/main/java/dev/kirothon/resume/pdf/PageRenderer.java` |
+| 수동 박스 마스킹: 미리보기 위를 드래그해 자동으로 안 가려진 곳(주소·생년월일 등)을 직접 가림. 스캔본 PDF도 직접 가려서 게시 | 문제 1·2: 자동 마스킹이 놓친 개인정보, 텍스트가 없는 PDF | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`addManualMask`), `src/main/resources/static/js/upload.js` |
 | 마스킹 미리보기 확인 후에만 게시, 게시하면 원본 PDF 삭제 | 문제 1: 공개 전에 직접 확인, 원본 유출 위험 축소 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`, `MyResumeController.java` |
 | 회원가입 없는 익명 토큰 | 문제 1: 이름을 드러내지 않고 참여 | `src/main/java/dev/kirothon/resume/security/AnonTokenFilter.java`, `user/UserController.java` |
 | 복구 코드로 다른 브라우저에서 이어 쓰기(코드는 한 번만 표시, 서버에는 해시만, 이전 토큰 무효화, 연속 5회 실패 시 10분 잠금) | 문제 3: 가입이 없어도 브라우저를 바꾸거나 기록을 지운 뒤 버전별 평가 이력을 잃지 않음 | `src/main/java/dev/kirothon/resume/user/RecoveryService.java`, `src/main/resources/static/js/recover.js` |
@@ -114,7 +115,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 170개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 176개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

@@ -52,7 +52,7 @@
 - **2.4** IF 파일이 5MB를 넘으면 THEN THE SYSTEM SHALL 413 `FILE_TOO_LARGE`로 거부한다.
 - **2.5** IF PDF가 10쪽을 넘으면 THEN THE SYSTEM SHALL 422 `TOO_MANY_PAGES`로 거부한다.
 - **2.6** IF PDF가 암호화되어 있으면 THEN THE SYSTEM SHALL 422 `ENCRYPTED_PDF`로 거부하고 암호를 해제한 PDF를 올리라고 안내한다.
-- **2.7** IF 추출한 텍스트가 공백을 빼고 100자 미만이면 THEN THE SYSTEM SHALL 422 `NO_TEXT_LAYER`로 거부하고, 스캔본은 자동 마스킹을 할 수 없어 지원하지 않으며 텍스트가 선택되는 PDF로 다시 저장하라고 안내한다. (2순위 13.5가 생기면 이 조건은 13.5로 바뀐다.)
+- **2.7** IF 추출한 텍스트가 공백을 빼고 100자 미만이면 THEN THE SYSTEM SHALL 422 `NO_TEXT_LAYER`로 거부하고, 스캔본은 자동 마스킹을 할 수 없어 지원하지 않으며 텍스트가 선택되는 PDF로 다시 저장하라고 안내한다. (2026-12-09 작업 15 구현으로 이 조건은 13.5로 바뀌었다: 업로드는 받고 수동 마스킹을 요구한다.)
 - **2.8** IF PDF를 해석할 수 없으면 THEN THE SYSTEM SHALL 422 `PDF_PARSE_FAILED`로 거부한다.
 - **2.9** IF 추출과 렌더링이 20초 안에 끝나지 않거나 PDF에 포함된 이미지 하나가 2,500만 픽셀을 넘으면 THEN THE SYSTEM SHALL 처리를 중단하고 422 `PDF_TOO_COMPLEX`로 거부한다.
 - **2.10** IF 페이지 회전값(`/Rotate`)이 0이 아닌 페이지가 있으면 THEN THE SYSTEM SHALL 422 `UNSUPPORTED_PAGE_ROTATION`으로 거부하고 회전 없이 다시 저장하라고 안내한다.
