@@ -122,6 +122,17 @@ SPRING_PROFILES_ACTIVE=demo SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 java -jar
 docker compose -p kirothon up -d --build
 ```
 - 데이터는 `DATA_DIR`(기본 `./data`)의 H2 파일 DB에 저장된다. Docker 사용법은 [`DEPLOY.md`](DEPLOY.md).
+
+설정값(환경 변수, 모두 선택):
+
+| 변수 | 기본값 | 뜻 |
+|---|---|---|
+| `DATA_DIR` | `./data` | H2 파일 DB를 두는 폴더 |
+| `REVIEW_QUEUE_MODE` | `uniform` | 평가 대상 고르는 방식. `fair`면 평가를 적게 받은 이력서와 남을 평가해 준 사람의 이력서가 먼저 나온다 |
+| `REVIEW_MAX_PER_HOUR` | `30` | 한 익명 사용자가 한 시간에 남길 수 있는 평가 수 |
+| `SIGNUP_MAX_PER_HOUR` | `120` | 한 접속 주소에서 한 시간에 만들 수 있는 익명 계정 수 |
+
+푸시·PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 위 테스트와 브라우저 테스트를 돌린다.
 - 데모용 가상 인물 이력서 PDF: `src/main/resources/demo/`.
 
 ## 7. 테스트
