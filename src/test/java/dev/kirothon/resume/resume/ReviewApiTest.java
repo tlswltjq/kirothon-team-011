@@ -851,6 +851,56 @@ class ReviewApiTest {
                 .isEqualTo(401);
     }
 
+    // ---------- 24: 평가 받기 멈춤 ----------
+
+    @Test
+    void req24_pausedVersionLeavesQueueRejectsSubmitsAndKeepsReviews() throws Exception {
+        String owner = token();
+        String early = token();
+        String late = token();
+        Pub p = publishedResume(owner, "pause");
+        review(early, p, 4);
+        String base = "/api/my/resumes/" + p.resumeId();
+        assertThat(mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", late)).andReturn()
+                .getResponse().getStatus()).isEqualTo(200);
+
+        assertThat(pause(owner, base + "/versions/1/paused", "{\"paused\":true}")).isEqualTo(204);
+        assertThat(mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", late)).andReturn()
+                .getResponse().getStatus()).isEqualTo(204);
+        assertThat(submit(late, p.versionId(), body(3, SUMMARY, "[]")).getResponse().getStatus()).isEqualTo(404);
+        assertThat(mvc.perform(get("/api/versions/" + p.versionId() + "/pages/1").header("X-Anon-Token", late))
+                .andReturn().getResponse().getStatus()).isEqualTo(404);
+        // 받은 평가와 주인 화면은 그대로다.
+        String detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat((Boolean) JsonPath.read(detail, "$.versions[0].paused")).isTrue();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].reviewCount")).isEqualTo(1);
+        assertThat(mvc.perform(get(base + "/versions/1/pages/1").header("X-Anon-Token", owner)).andReturn()
+                .getResponse().getStatus()).isEqualTo(200);
+
+        assertThat(pause(owner, base + "/versions/1/paused", "{\"paused\":false}")).isEqualTo(204);
+        assertThat(submit(late, p.versionId(), body(3, SUMMARY, "[]")).getResponse().getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    void req24_pauseIsOwnerOnlyAndValidates() throws Exception {
+        String owner = token();
+        String other = token();
+        Pub p = publishedResume(owner, "pause2");
+        String url = "/api/my/resumes/" + p.resumeId() + "/versions/1/paused";
+        assertThat(pause(other, url, "{\"paused\":true}")).isEqualTo(404);
+        assertThat(pause(owner, url, "{}")).isEqualTo(400);
+        assertThat(pause(owner, "/api/my/resumes/" + p.resumeId() + "/versions/9/paused", "{\"paused\":true}"))
+                .isEqualTo(404);
+        assertThat(jdbc.queryForObject("select count(*) from resume_version where paused_at is not null",
+                Integer.class)).isZero();
+    }
+
+    private int pause(String token, String url, String json) throws Exception {
+        return mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON)
+                .content(json)).andReturn().getResponse().getStatus();
+    }
+
     private int newCount(String token) throws Exception {
         return JsonPath.read(mvc.perform(get("/api/my/new-review-count").header("X-Anon-Token", token)).andReturn()
                 .getResponse().getContentAsString(), "$.count");

@@ -70,6 +70,10 @@ public class ResumeVersion {
     @Column(name = "reviews_seen_at")
     private Instant reviewsSeenAt;
 
+    /** 주인이 평가 받기를 멈춘 시각(요구사항 24). 멈춘 버전은 평가 대상에서 빠지고 받은 평가는 남는다. */
+    @Column(name = "paused_at")
+    private Instant pausedAt;
+
     protected ResumeVersion() {
     }
 
@@ -103,6 +107,10 @@ public class ResumeVersion {
 
     public boolean isNoText() {
         return Boolean.TRUE.equals(noText);
+    }
+
+    public boolean isPaused() {
+        return pausedAt != null;
     }
 
     public boolean isPublished() {

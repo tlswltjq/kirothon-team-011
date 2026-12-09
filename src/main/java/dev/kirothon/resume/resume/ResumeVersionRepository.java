@@ -27,4 +27,9 @@ public interface ResumeVersionRepository extends JpaRepository<ResumeVersion, UU
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ResumeVersion v set v.reviewsSeenAt = :at where v.id = :id")
     int markReviewsSeen(@Param("id") UUID id, @Param("at") java.time.Instant at);
+
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update ResumeVersion v set v.pausedAt = :at where v.id = :id")
+    int markPaused(@Param("id") UUID id, @Param("at") java.time.Instant at);
 }

@@ -248,7 +248,8 @@ public class ReviewService {
 
     private ResumeVersion published(UUID versionId) {
         ResumeVersion v = versions.findById(versionId).orElseThrow(ApiException::notFound);
-        if (!v.isPublished()) {
+        // 주인이 평가 받기를 멈춘 버전은 평가자에게 없는 것과 같다(요구사항 24).
+        if (!v.isPublished() || v.isPaused()) {
             throw ApiException.notFound();
         }
         return v;

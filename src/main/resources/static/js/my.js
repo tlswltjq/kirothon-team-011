@@ -236,6 +236,25 @@ async function openResume(resumeId, autoOpen) {
         const btn = el('button', { text: '평가 보기', attrs: { type: 'button' } });
         btn.addEventListener('click', () => openVersion(resumeId, v));
         li.appendChild(btn);
+        // 평가 받기 멈춤(요구사항 24): 평가 대상에서 빼고, 받은 평가는 그대로 둔다.
+        if (v.paused) li.appendChild(el('span', { text: '평가 받지 않는 중', cls: 'my-badge my-draft' }));
+        const pauseBtn = el('button', {
+          text: v.paused ? '다시 평가 받기' : '평가 그만 받기',
+          cls: 'secondary',
+          attrs: { type: 'button', 'data-pause': v.versionNo },
+        });
+        pauseBtn.addEventListener('click', async () => {
+          pauseBtn.disabled = true;
+          try {
+            await api(`/api/my/resumes/${encodeURIComponent(resumeId)}/versions/${encodeURIComponent(v.versionNo)}/paused`,
+              { method: 'PUT', body: { paused: !v.paused } });
+            await openResume(resumeId, false);
+          } catch (e) {
+            pauseBtn.disabled = false;
+            setStatus(`바꾸지 못했어요. ${errorText(e)}`);
+          }
+        });
+        li.appendChild(pauseBtn);
         if (v.versionNo > minNo) {
           const diffBtn = el('button', { text: '변경 비교', cls: 'secondary', attrs: { type: 'button', 'data-diff': v.versionNo } });
           diffBtn.addEventListener('click', () => openDiff(resumeId, v.versionNo));

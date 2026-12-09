@@ -454,6 +454,15 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
   await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
 
+  // 평가 받기 멈춤: 배지가 붙고 다시 받기로 되돌린다(요구사항 24).
+  await page.locator('button[data-pause="1"]').click();
+  await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평가 받지 않는 중');
+  await expect(page.locator('button[data-pause="1"]')).toHaveText('다시 평가 받기');
+  await page.locator('button[data-pause="1"]').click();
+  await expect(page.locator('#version-list li[data-no="1"]')).not.toContainText('평가 받지 않는 중');
+  await page.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
+  await expect(page.locator('#review-list > li')).toHaveCount(3);
+
   // 내려받은 Markdown에 평가자별 총평·총점과 핀 체크리스트가 들어 있다.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-btn').click()]);
   expect(download.suggestedFilename()).toBe('resume-v1-reviews.md');

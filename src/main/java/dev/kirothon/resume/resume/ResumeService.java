@@ -214,10 +214,25 @@ public class ResumeService {
                     BigDecimal avg = reviews.averageScore(v.getId());
                     return new VersionSummary(v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
                             v.getPageCount(), (int) reviews.countByVersion(v.getId()),
-                            avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0));
+                            avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0), v.isPaused());
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);
+    }
+
+    /**
+     * 게시한 버전의 평가 받기를 멈추거나 다시 연다(요구사항 24). 멈추면 평가 대상에서 빠지고,
+     * 이미 받은 평가와 핀은 그대로 남는다.
+     */
+    public void setPaused(UUID ownerId, UUID resumeId, int no, Boolean paused) {
+        ResumeVersion v = ownedVersion(ownerId, resumeId, no);
+        if (paused == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "paused는 true 또는 false여야 합니다.");
+        }
+        if (!v.isPublished()) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOT_PUBLISHED", "게시한 버전만 평가 받기를 멈출 수 있습니다.");
+        }
+        versions.markPaused(v.getId(), paused ? Instant.now() : null);
     }
 
     // ---------- 삭제 (16) ----------

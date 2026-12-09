@@ -38,7 +38,10 @@ public final class ResumeViews {
     }
 
     public record VersionSummary(int versionNo, String status, Instant publishedAt, int pageCount,
-                                 int reviewCount, Double averageScore, int newReviewCount) {
+                                 int reviewCount, Double averageScore, int newReviewCount, boolean paused) {
+    }
+
+    public record PauseRequest(Boolean paused) {
     }
 
     public record ResumeDetail(UUID resumeId, String title, String targetRole, List<VersionSummary> versions) {

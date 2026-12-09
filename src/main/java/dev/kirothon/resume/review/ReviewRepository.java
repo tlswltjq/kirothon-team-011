@@ -26,9 +26,9 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 
     List<Review> findByVersionIdOrderByCreatedAtAscIdAsc(UUID versionId);
 
-    /** 후보: 게시됨 + 내 이력서 아님 + 내가 평가하지 않음. id만 읽는다(6.3). */
+    /** 후보: 게시됨 + 평가 받기를 멈추지 않음 + 내 이력서 아님 + 내가 평가하지 않음. id만 읽는다(6.3). */
     @Query("select v.id from ResumeVersion v, Resume r where v.resumeId = r.id and v.status = 'PUBLISHED' "
-            + "and r.ownerId <> :me and not exists "
+            + "and v.pausedAt is null and r.ownerId <> :me and not exists "
             + "(select 1 from Review rv where rv.versionId = v.id and rv.reviewerId = :me) "
             + "order by v.publishedAt asc, v.id asc")
     List<UUID> candidateVersionIds(@Param("me") UUID me);

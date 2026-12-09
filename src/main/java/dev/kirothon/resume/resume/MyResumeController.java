@@ -135,4 +135,13 @@ public class MyResumeController {
             throw ApiException.validation("file", "파일을 읽을 수 없습니다.");
         }
     }
+
+    /** 평가 받기 멈춤·다시 받기. 주인 전용, 남의 이력서는 404. */
+    @PutMapping("/{resumeId}/versions/{no}/paused")
+    public ResponseEntity<Void> pause(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                      @PathVariable UUID resumeId, @PathVariable int no,
+                                      @RequestBody ResumeViews.PauseRequest request) {
+        service.setPaused(user.getId(), resumeId, no, request == null ? null : request.paused());
+        return ResponseEntity.noContent().build();
+    }
 }
