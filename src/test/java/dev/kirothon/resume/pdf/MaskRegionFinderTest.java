@@ -300,7 +300,9 @@ class MaskRegionFinderTest {
     @ParameterizedTest
     @ValueSource(strings = {"950312-1234567", "9503121234567", "950312 - 2******", "010203-4XXXXXX",
         "생년월일: 1995.03.12", "생년월일 1995년 3월 12일", "출생 95.03.12", "DOB: 1995-03-12",
-        "Date of Birth 1995/3/12", "생일 950312"})
+        "Date of Birth 1995/3/12", "생일 950312", "950312\u20131234567", "950312\u22121234567", "950312-*******",
+        "생년월일(양력): 1995.03.12", "출생년도: 1995", "1995년생", "생년월일: 1995.03", "Date of Birth: Mar 12, 1995",
+        "D.O.B. 1995-03-12", "DOB 03/12/1995"})
     void idnum_28_1(String text) {
         MaskPlan plan = find("인적 " + text + " 끝");
         assertThat(count(plan, RegionType.IDNUM)).isEqualTo(1);
@@ -321,7 +323,8 @@ class MaskRegionFinderTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"주소: 서울특별시 강남구 테헤란로 123, 45동 678호", "현주소 : 경기도 성남시 분당구",
-        "거주지：부산 해운대구", "Address: 123 Main St, Seoul", "Home Address: Seoul"})
+        "거주지：부산 해운대구", "Address: 123 Main St, Seoul", "Home Address: Seoul", "집주소: 서울 마포구", "자택 주소: 서울 마포구",
+        "도로명주소: 서울 마포구 월드컵로 1", "주소지: 인천 연수구", "실거주지: 대전 유성구", "Mailing Address: Seoul"})
     void address_29_1(String text) {
         MaskPlan plan = find(text + "  ");
         assertThat(count(plan, RegionType.ADDRESS)).isEqualTo(1);
@@ -332,8 +335,32 @@ class MaskRegionFinderTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"이메일 주소: hong@example.com", "홈페이지 주소: example.com/me", "주소 체계를 개편한 프로젝트",
-        "IP 주소 관리 도구: 사내 배포", "배송지주소: 검증 로직 개발", "Email address: a@b.co", "주소:"})
+        "IP 주소 관리 도구: 사내 배포", "배송지주소: 검증 로직 개발", "Email address: a@b.co", "주소:", "서버 주소: 10.0.0.1 대역 설계", "API 주소: /v1/users 설계",
+        "IP 주소: 고정 할당 자동화", "회사 주소: 서울 강남구", "Mail Address: a@b.co", "IP Address: 10.0.0.1"})
     void address_29_2_notMatched(String text) {
         assertThat(count(find(text), RegionType.ADDRESS)).isZero();
+    }
+
+    @Test
+    void address_29_5_continuationAndLabelOnlyLinesAreMasked() {
+        // 쉼표로 끝나 다음 줄로 이어지는 주소
+        MaskPlan wrapped = finder.find(List.of(line(1, 100f, "주소: 서울특별시 강남구 테헤란로 123,"),
+                line(1, 120f, "101동 1203호"), line(1, 140f, "경력 사항")), List.of(), List.of());
+        assertThat(count(wrapped, RegionType.ADDRESS)).isEqualTo(2);
+        assertThat(wrapped.regions().get(1).box().y()).isEqualTo(119f);
+        assertThat(wrapped.regions().get(1).box().width()).isEqualTo("101동 1203호".length() * W + 2);
+
+        // 표지만 있는 줄: 다음 줄이 값이다.
+        MaskPlan split = finder.find(List.of(line(1, 100f, "주소:"), line(1, 120f, "부산 해운대구 우동"),
+                line(1, 140f, "경력 사항")), List.of(), List.of());
+        assertThat(count(split, RegionType.ADDRESS)).isEqualTo(1);
+        assertThat(split.regions().get(0).box().y()).isEqualTo(119f);
+
+        // 다음 쪽으로는 넘어가지 않는다. 쉼표 없이 끝난 주소는 한 줄만 가린다.
+        MaskPlan nextPage = finder.find(List.of(line(1, 700f, "주소:"), line(2, 50f, "경력 사항")), List.of(), List.of());
+        assertThat(count(nextPage, RegionType.ADDRESS)).isZero();
+        MaskPlan single = finder.find(List.of(line(1, 100f, "주소: 서울 마포구"), line(1, 120f, "경력 사항")),
+                List.of(), List.of());
+        assertThat(count(single, RegionType.ADDRESS)).isEqualTo(1);
     }
 }

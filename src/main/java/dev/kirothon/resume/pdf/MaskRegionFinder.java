@@ -51,27 +51,46 @@ public class MaskRegionFinder {
                     + ")(?!\\d)");
 
     private static final String YMD = "(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])";
+    /** 하이픈과 그 비슷한 글자(en dash, 빼기 기호, 전각 하이픈 등). */
+    private static final String DASH = "[-\\u2010-\\u2015\\u2212\\uFF0D]";
+    private static final String DSEP = "\\s*[.\\-/]\\s*";
 
     /**
      * 주민등록번호·외국인등록번호(뒷자리가 *나 X로 가려진 표기 포함)와, '생년월일' 같은 표지가 붙은 날짜(요구사항 28).
      * 표지 없는 날짜는 경력 기간일 수 있어 건드리지 않는다.
      */
     static final Pattern IDNUM = Pattern.compile(
-            "(?<!\\d)\\d{2}" + YMD + " ?- ?[1-8][\\d*Xx]{6}(?![\\d*Xx])"
+            "(?<!\\d)\\d{2}" + YMD + " ?" + DASH + " ?[1-8*Xx][\\d*Xx]{6}(?![\\d*Xx])"
                     + "|(?<!\\d)\\d{2}" + YMD + "[1-8]\\d{6}(?!\\d)"
-                    + "|(?:생년월일|생일|출생(?:일)?|Date of Birth|Birth(?:day|date)?|DOB)\\s*[:：]?\\s*"
-                    + "(?:(?:19|20)\\d{2}\\s*[.\\-/년]\\s*\\d{1,2}\\s*[.\\-/월]\\s*\\d{1,2}\\s*일?"
-                    + "|\\d{2}\\s*[.\\-/]\\s*\\d{1,2}\\s*[.\\-/]\\s*\\d{1,2}|\\d{2}" + YMD + "(?!\\d))",
+                    + "|(?<!\\d)(?:19|20)\\d{2}\\s?년생"
+                    + "|(?:생년월일|생일|출생(?:일|년도|연도)?|Date of Birth|Birth(?:day|date)?|D\\.?O\\.?B\\.?)"
+                    + "(?:\\s*\\([^)]{0,10}\\))?\\s*[:：]?\\s*"
+                    + "(?:(?:19|20)\\d{2}\\s*[.\\-/년]\\s*\\d{1,2}(?:\\s*[.\\-/월]\\s*\\d{1,2}\\s*일?|\\s*월)?"
+                    + "|\\d{1,2}" + DSEP + "\\d{1,2}" + DSEP + "(?:19|20)\\d{2}"
+                    + "|[A-Za-z]{3,9}\\.?\\s+\\d{1,2},?\\s+(?:19|20)\\d{2}"
+                    + "|\\d{2}" + DSEP + "\\d{1,2}" + DSEP + "\\d{1,2}"
+                    + "|\\d{2}" + YMD + "(?!\\d)"
+                    + "|(?:19|20)\\d{2}\\s?년?)",
             Pattern.CASE_INSENSITIVE);
 
+    private static final String ADDRESS_LABEL =
+            // 집 주소가 아닌 것을 가리키는 표지는 뺀다.
+            "(?<!메일 )(?<!홈페이지 )(?<!웹사이트 )(?<!블로그 )(?<!서버 )(?<!회사 )(?<!사무실 )(?<!저장소 )(?<!링크 )"
+                    + "(?<!mail )(?<!web )(?<!IP )(?<!API )(?<!URL )(?<!server )(?<!company )(?<!office )"
+                    + "(?<![A-Za-z가-힣])"
+                    + "(?:(?:(?:집|자택|현재|현|실|도로명|지번)\\s?)?주소지?|실?거주지"
+                    + "|(?:(?:Home|Current|Mailing|Residential) )?Address)\\s*[:：]";
+
     /**
-     * '주소:' 같은 표지와 그 줄의 나머지(요구사항 29). 쌍점이 있을 때만 잡고, '이메일 주소'·'홈페이지 주소'처럼
+     * '주소:' 같은 표지와 그 줄의 나머지(요구사항 29). 쌍점이 있을 때만 잡고, '이메일 주소'·'서버 주소'처럼
      * 다른 것을 가리키는 표지는 건드리지 않는다. 줄 끝 공백은 뺀다.
      */
-    static final Pattern ADDRESS = Pattern.compile(
-            "(?<!이메일 )(?<!메일 )(?<!홈페이지 )(?<!웹사이트 )(?<!블로그 )(?<!e-mail )(?<!email )(?<!web )(?<![A-Za-z가-힣])"
-                    + "(?:현\\s?주소|주소|거주지|Home Address|Address)\\s*[:：]\\s*\\S(?:.*\\S)?",
-            Pattern.CASE_INSENSITIVE);
+    static final Pattern ADDRESS = Pattern.compile(ADDRESS_LABEL + "\\s*\\S(?:.*\\S)?", Pattern.CASE_INSENSITIVE);
+
+    /** 표지만 있고 값이 다음 줄에 있는 경우. */
+    static final Pattern ADDRESS_LABEL_ONLY = Pattern.compile(ADDRESS_LABEL + "\\s*$", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern WHOLE_LINE = Pattern.compile("\\S(?:.*\\S)?");
 
     /** 지원 직무 검사(요구사항 2.12): 이메일·URL·전화 패턴이 하나라도 있으면 true. */
     public boolean containsContactPattern(String text) {
@@ -129,8 +148,15 @@ public class MaskRegionFinder {
             scan(line, PHONE, RegionType.PHONE, regions);
         }
 
-        for (LineText line : lines) {
-            scan(line, ADDRESS, RegionType.ADDRESS, regions);
+        // 주소: 값이 쉼표로 끝나 다음 줄로 이어지거나 표지만 있는 줄이면, 같은 쪽의 다음 줄도 통째로 가린다.
+        for (int i = 0; i < lines.size(); i++) {
+            LineText line = lines.get(i);
+            boolean labelOnly = ADDRESS_LABEL_ONLY.matcher(line.text()).find();
+            boolean hit = scan(line, ADDRESS, RegionType.ADDRESS, regions);
+            boolean wraps = hit && line.text().stripTrailing().endsWith(",");
+            if ((labelOnly || wraps) && i + 1 < lines.size() && lines.get(i + 1).page() == line.page()) {
+                scan(lines.get(i + 1), WHOLE_LINE, RegionType.ADDRESS, regions);
+            }
         }
 
         // 3. 이미지

@@ -22,6 +22,8 @@ export function getNickname() {
 }
 
 export function saveIdentity(token, nickname) {
+  // 다른 익명 계정으로 바뀌면(복구 등) 예전 계정에서 쓰던 평가 임시 저장은 버린다.
+  if (localStorage.getItem(TOKEN_KEY) !== token) localStorage.removeItem('reviewDraft');
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(NICK_KEY, nickname);
 }

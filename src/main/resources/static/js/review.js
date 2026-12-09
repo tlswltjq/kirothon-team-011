@@ -151,7 +151,7 @@ async function loadNext(skip, opts = {}) {
   const seq = ++state.loadSeq;
   resetView();
   // 첫 로드에서는 쓰던 평가를 되살리고, 그 뒤(제출·건너뛰기)에는 지난 임시 저장을 버린다.
-  const draft = restorePending ? readDraft() : null;
+  let draft = restorePending ? readDraft() : null;
   if (!restorePending) clearDraft();
   status('평가할 이력서를 고르는 중이에요…');
   try {
@@ -162,6 +162,7 @@ async function loadNext(skip, opts = {}) {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await ensureAnon(); // api.js가 지운 토큰을 새로 받고 한 번만 다시 요청
+        draft = null; // 임시 저장은 예전 익명 계정의 것이라 새 계정에 되살리지 않는다.
         target = await fetchNext(skip);
       } else {
         throw err;
