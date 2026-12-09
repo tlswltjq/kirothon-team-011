@@ -55,22 +55,22 @@ public class DemoSeeder {
     private record SampleReview(int score, String summary, List<PinRequest> pins) {
     }
 
-    private static PinRequest pin(double x, double y, String comment) {
-        return new PinRequest(1.0, x, y, comment);
+    private static PinRequest pin(double x, double y, String category, String comment) {
+        return new PinRequest(1.0, x, y, comment, category);
     }
 
     /** 요청자 v1(빽빽한 단일 열, 성과 수치 없음)에 대한 평가. 평균 (3+3+2)/3 = 2.67. */
     private static final List<SampleReview> V1_REVIEWS = List.of(
             new SampleReview(3, "구조는 읽을 만하지만 문단이 빽빽하고 성과가 숫자로 드러나지 않아 인상이 약합니다. 경력 요약부터 줄여 보세요.",
-                    List.of(pin(0.50, 0.09, "경력 요약이 너무 깁니다. 핵심 두세 줄로 줄여 보세요."),
-                            pin(0.40, 0.17, "담당한 일만 있고 결과가 없습니다. 성과에 수치를 넣어 주세요."))),
+                    List.of(pin(0.50, 0.09, "CONTENT", "경력 요약이 너무 깁니다. 핵심 두세 줄로 줄여 보세요."),
+                            pin(0.40, 0.17, "CONTENT", "담당한 일만 있고 결과가 없습니다. 성과에 수치를 넣어 주세요."))),
             new SampleReview(3, "기술 스택은 분명하게 보입니다. 다만 같은 문장 패턴이 반복되어 무엇을 개선했는지 알기 어렵습니다.",
-                    List.of(pin(0.40, 0.19, "'참여했다', '진행했다'만 반복됩니다. 본인이 한 일을 구체적으로 써 주세요."),
-                            pin(0.35, 0.26, "기술 스택이 한 줄이라 숙련도를 알 수 없습니다. 사용 기간이나 수준을 적어 보세요."),
-                            pin(0.55, 0.14, "경력 항목의 역할이 모호합니다."))),
+                    List.of(pin(0.40, 0.19, "WORDING", "'참여했다', '진행했다'만 반복됩니다. 본인이 한 일을 구체적으로 써 주세요."),
+                            pin(0.35, 0.26, "CONTENT", "기술 스택이 한 줄이라 숙련도를 알 수 없습니다. 사용 기간이나 수준을 적어 보세요."),
+                            pin(0.55, 0.14, "WORDING", "경력 항목의 역할이 모호합니다."))),
             new SampleReview(2, "여백이 거의 없고 제목과 본문의 위계가 약해 첫눈에 읽히지 않습니다. 성과 중심으로 다시 써 보세요.",
-                    List.of(pin(0.50, 0.12, "여백이 없어 눈이 피로합니다. 항목 사이에 간격을 두세요."),
-                            pin(0.45, 0.21, "결제 관련 개발이라고만 되어 있어 규모와 결과를 알 수 없습니다."))));
+                    List.of(pin(0.50, 0.12, "FORMAT", "여백이 없어 눈이 피로합니다. 항목 사이에 간격을 두세요."),
+                            pin(0.45, 0.21, "CONTENT", "결제 관련 개발이라고만 되어 있어 규모와 결과를 알 수 없습니다."))));
 
     private static final Logger log = LoggerFactory.getLogger(DemoSeeder.class);
 

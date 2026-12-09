@@ -517,6 +517,7 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   // 평가 한눈에 보기: 점수 분포와 쪽별 핀 수(요구사항 25).
   await expect(page.locator('#stats-scores')).toContainText('점수 분포: 5점');
   await expect(page.locator('#stats-pages')).toContainText('쪽별 핀: 1쪽');
+  await expect(page.locator('#stats-categories')).toHaveText('분류별 핀: 내용 4개 · 표현 2개 · 형식 1개');
 
   // 평가 숨기기: 평균이 바뀌고 그 평가자의 핀이 사라진다. 다시 보기로 되돌린다(요구사항 19).
   await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
@@ -546,7 +547,7 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   expect(md).toContain('# 백엔드 개발자 이력서 (샘플) v1 평가');
   expect(md).toContain('평가 3개, 평균 2.67점');
   expect(md).toContain('## 평가자 1 · 총점 3/5 (샘플)');
-  expect(md).toMatch(/- \[x\] \*\*1-1\*\* \(1쪽, 가로 50% · 세로 9%\) 경력 요약이 너무 깁니다/);
+  expect(md).toMatch(/- \[x\] \*\*1-1\*\* \(1쪽, 가로 50% · 세로 9%\) \[내용\] 경력 요약이 너무 깁니다/);
   expect((md.match(/^- \[ \] /gm) || []).length).toBe(6);
 
   // 제목·지원 직무 고치기: 연락처 모양은 거절하고, 고치면 목록과 제목에 바로 반영된다(요구사항 33).
