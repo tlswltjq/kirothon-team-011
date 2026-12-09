@@ -536,3 +536,35 @@ test('375px 모바일: 새 화면(복구, 직접 가리기, 내 이력서의 삭
   await noOverflow('업로드(직접 가리기 펼침, 박스 1개)');
   await shot(page, '11-mobile-manual-mask');
 });
+
+test('접근성 자동 점검(axe): 주요 화면에 심각·중대 위반이 없다', async ({ browser }) => {
+  const { AxeBuilder } = require('@axe-core/playwright');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  const page = await context.newPage();
+  const check = async (label) => {
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const bad = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+    expect(bad, `${label} 접근성 위반`).toEqual([]);
+  };
+
+  await page.goto('/');
+  await check('랜딩');
+  await page.goto('/recover.html');
+  await check('복구');
+  // 샘플 데이터로 내 이력서(평가 결과 포함)를 연다.
+  await page.goto('/');
+  await page.locator('#demo-btn').click();
+  await expect(page).toHaveURL(/my\.html/);
+  await expect(page.locator('#review-list > li')).toHaveCount(3);
+  await check('내 이력서');
+  await page.goto('/given.html');
+  await expect(page.locator('#given-status, #given-list > li').first()).toBeVisible();
+  await check('내가 남긴 평가');
+  await page.goto('/review.html');
+  await page.waitForLoadState('networkidle');
+  await check('평가하기');
+  await page.goto('/upload.html');
+  await page.waitForLoadState('networkidle');
+  await check('평가받기');
+});

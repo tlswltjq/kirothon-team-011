@@ -134,7 +134,7 @@ docker compose -p kirothon up -d --build
 | `EMPTY_ACCOUNT_MAX_AGE_DAYS` | `30` | 이력서도 남긴 평가도 없는 익명 계정을 지우기까지의 날수 |
 | `TRUSTED_PROXIES` | 같은 기기(127.0.0.1, ::1) | `X-Forwarded-*` 헤더를 믿을 프록시 주소(정규식). 프록시는 클라이언트가 보낸 `X-Forwarded-For`를 덮어써야 한다 |
 
-푸시·PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 위 테스트와 브라우저 테스트를 돌린다.
+푸시·PR마다 GitHub Actions(`.github/workflows/ci.yml`)가 위 테스트와 브라우저 테스트 7개(Playwright, 접근성 자동 점검 axe 포함)를 돌린다.
 - 데모용 가상 인물 이력서 PDF: `src/main/resources/demo/`.
 
 ## 7. 테스트

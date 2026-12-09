@@ -467,7 +467,7 @@ function renderPins(wraps, reviews) {
         cls: 'my-pin' + (p.resolved ? ' my-pin-done' : ''),
         attrs: {
           type: 'button', 'data-key': key, title: p.comment,
-          'aria-label': `평가자 ${r.reviewerLabel}의 ${p.seq}번 핀, ${p.page}쪽`,
+          'aria-label': `${r.reviewerLabel}-${p.seq} 핀: 평가자 ${r.reviewerLabel}의 ${p.seq}번 핀, ${p.page}쪽`,
         },
       });
       pin.style.setProperty('left', `${p.x * 100}%`);
