@@ -574,6 +574,17 @@ class MyResumeApiTest {
     }
 
     @Test
+    void req40_messengerHandleFromARealPdfIsMaskedAndCounted() throws Exception {
+        String token = newToken();
+        byte[] pdf = ResumePdfs.lines("Jane Doe", "KakaoTalk ID: jane_doe92", "Telegram: @janedoe",
+                "Built a Discord bot and a Telegram API integration for the support team.");
+        mvc.perform(multipart("/api/my/resumes").file(file(pdf))
+                        .param("title", "제목").param("targetRole", "백엔드 개발자").header("X-Anon-Token", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version.preview.counts.HANDLE").value(2));
+    }
+
+    @Test
     void req29_wrappedAddressFromARealPdfMasksBothLinesAndLeavesOtherLines() throws Exception {
         String token = newToken();
         byte[] pdf = ResumePdfs.lines("Jane Doe",

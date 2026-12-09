@@ -87,6 +87,16 @@ public class MaskRegionFinder {
      */
     static final Pattern ADDRESS = Pattern.compile(ADDRESS_LABEL + "\\s*\\S(?:.*\\S)?", Pattern.CASE_INSENSITIVE);
 
+    /**
+     * 메신저·SNS 아이디(요구사항 40): '카카오톡: abc123'처럼 서비스 이름과 쌍점 뒤에 오는 아이디. 쌍점이 있을 때만
+     * 잡아서 "Discord 봇 개발" 같은 경력 문장은 건드리지 않는다. 표지와 아이디를 함께 가린다.
+     */
+    static final Pattern HANDLE = Pattern.compile(
+            "(?<![A-Za-z가-힣])(?:(?:카카오톡|카톡|KakaoTalk|텔레그램|Telegram|인스타그램|인스타|Instagram|트위터|Twitter"
+                    + "|디스코드|Discord|페이스북|Facebook|스카이프|Skype|위챗|WeChat)(?:\\s?(?:ID|아이디))?"
+                    + "|(?:Kakao|LINE|라인)\\s?(?:ID|아이디))\\s*[:：]\\s*@?[A-Za-z0-9][A-Za-z0-9._\\-#]{1,39}",
+            Pattern.CASE_INSENSITIVE);
+
     /** 표지만 있고 값이 다음 줄에 있는 경우. */
     static final Pattern ADDRESS_LABEL_ONLY = Pattern.compile(ADDRESS_LABEL + "\\s*$", Pattern.CASE_INSENSITIVE);
 
@@ -200,6 +210,10 @@ public class MaskRegionFinder {
         }
         for (LineText line : lines) {
             scan(line, PHONE, RegionType.PHONE, regions);
+        }
+
+        for (LineText line : lines) {
+            scan(line, HANDLE, RegionType.HANDLE, regions);
         }
 
         // 주소: 값이 쉼표로 끝나 다음 줄로 이어지거나 표지만 있는 줄이면, 같은 쪽의 다음 줄도 통째로 가린다.

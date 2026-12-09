@@ -672,7 +672,7 @@ public class ResumeService {
     private OwnerVersionView view(ResumeVersion v) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (RegionType t : List.of(RegionType.EMAIL, RegionType.PHONE, RegionType.URL, RegionType.TERM,
-                RegionType.IMAGE, RegionType.MANUAL, RegionType.IDNUM, RegionType.ADDRESS)) {
+                RegionType.IMAGE, RegionType.MANUAL, RegionType.IDNUM, RegionType.ADDRESS, RegionType.HANDLE)) {
             counts.put(t.name(), 0);
         }
         List<MaskRegionRow> manualRows = new ArrayList<>();

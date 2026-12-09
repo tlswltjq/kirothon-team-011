@@ -194,6 +194,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 42. 확장 29: 남은 대기열 보여 주기 (2026-12-09 구현)
   - `ReviewTargetView.candidateCount`, 평가 화면 표시
   - _요구사항: 6.8_
+- [x] 43. 확장 30: 메신저·SNS 아이디 자동 가림 (2026-12-09 구현)
+  - `MaskRegionFinder.HANDLE`, `RegionType.HANDLE`, 미리보기 개수 표시
+  - _요구사항: 40.1~40.2_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

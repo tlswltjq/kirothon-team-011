@@ -371,4 +371,17 @@ class MaskRegionFinderTest {
         assertThat(finder.containsContactPattern("백엔드 개발자 3년차")).isFalse();
         assertThat(finder.containsContactPattern("2024 신입 공채 백엔드")).isFalse();
     }
+
+    @Test
+    void messengerAndSnsHandlesWithALabelAndColonAreMasked() {
+        for (String text : new String[] {"카카오톡: gildong_92", "카톡 ID : hong.gd", "KakaoTalk ID: honggd", "Telegram: @hong_gd",
+            "인스타그램：hong.gildong", "Kakao ID: abc123", "LINE ID: hong-gd", "Discord: hong#1234", "연락처 | 텔레그램: honggd | 서울"}) {
+            assertThat(count(find(text), RegionType.HANDLE)).as(text).isEqualTo(1);
+        }
+        // 쌍점이 없거나 서비스 이름이 경력·기술 설명에 쓰인 문장은 건드리지 않는다.
+        for (String text : new String[] {"Discord 봇 개발 및 Telegram API 연동", "Kakao: Backend Engineer", "생산 라인: A2 공정 개선",
+            "카카오톡 채널 운영 경험", "Instagram 광고 성과 분석: 전환율 12% 개선"}) {
+            assertThat(count(find(text), RegionType.HANDLE)).as(text).isZero();
+        }
+    }
 }
