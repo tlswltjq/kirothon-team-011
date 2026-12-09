@@ -134,7 +134,7 @@ function renderPages() {
   Promise.allSettled(jobs).then(updateGate);
 }
 
-const TYPE_LABELS = { EMAIL: '이메일', PHONE: '전화번호', URL: '링크', IMAGE: '사진', TERM: '지정 단어', MANUAL: '직접 가림', IDNUM: '주민번호·생년월일' };
+const TYPE_LABELS = { EMAIL: '이메일', PHONE: '전화번호', URL: '링크', IMAGE: '사진', TERM: '지정 단어', MANUAL: '직접 가림', IDNUM: '주민번호·생년월일', ADDRESS: '주소' };
 
 function renderVersion() {
   const v = state.version;

@@ -60,6 +60,7 @@
 | 쓰던 평가 이어 쓰기: 새로 고침·창 닫기에도 핀·총평·총점을 브라우저에 임시 저장해 되살림 | 문제 2: 공들인 평가가 실수 한 번에 사라지면 평가자가 떠남 | `src/main/resources/static/js/review.js`(`saveDraft`, `applyDraft`) |
 | 도움이 됐어요: 주인이 고마운 평가에 표시하면 그 평가자만 알게 됨 | 문제 2: 평가자에게 돌아가는 보상이 없음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`thankReview`), `src/main/resources/static/js/given.js` |
 | 주민등록번호·생년월일 자동 가림: 주민번호 형식과 '생년월일' 표지가 붙은 날짜를 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`IDNUM`) |
+| 주소 자동 가림: '주소:' 표지가 붙은 줄을 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`ADDRESS`) |
 | 평가 내려받기: 버전의 총평·핀을 체크리스트 Markdown 파일로 저장(이력서 Git 저장소의 notes/에 버전과 함께 보관) | 문제 3: 메모 파일로 흩어지던 피드백을 버전 이름이 붙은 파일 하나로 | `src/main/resources/static/js/my.js`(`buildMarkdown`) |
 | 이력서 삭제·내 데이터 모두 지우기(버전·가린 이미지·받은 평가·계정을 서버에서 삭제) | 문제 1: 올린 뒤에도 언제든 거둘 수 있어야 부담 없이 올림 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`deleteResume`, `deleteAccount`) |
 | 버전별 평가 모아 보기: 핀 오버레이, 총평·총점 목록, 평균 총점 | 문제 3: 흩어진 피드백을 버전에 붙여 비교 | `src/main/java/dev/kirothon/resume/review/OwnerReviewController.java`, `src/main/resources/static/js/my.js` |
@@ -126,7 +127,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 223개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 235개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

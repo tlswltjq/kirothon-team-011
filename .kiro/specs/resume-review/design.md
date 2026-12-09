@@ -101,6 +101,7 @@ sequenceDiagram
 | MyResumeController | 평가 받기 멈춤(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/paused` {paused} → 204. `resume_version.paused_at`(null 허용). 후보 쿼리와 평가자용 `published()` 확인이 멈춘 버전을 제외 | 24.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |
 | MaskRegionFinder | 주민번호·생년월일 자동 가림 | `RegionType.IDNUM` 정규식(전화보다 먼저 검사). `mask_region.type`은 문자열 열로 매핑(예전 DB는 기동 시 스키마 갱신이 열 정의를 맞춤) | 28.x |
+| MaskRegionFinder | 주소 자동 가림 | `RegionType.ADDRESS`: 표지+쌍점부터 줄 끝까지. 이메일·홈페이지 주소 등은 부정 후방 탐색으로 제외 | 29.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |

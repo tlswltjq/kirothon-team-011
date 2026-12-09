@@ -316,4 +316,24 @@ class MaskRegionFinderTest {
     void idnum_28_2_notMatched(String text) {
         assertThat(count(find(text), RegionType.IDNUM)).isZero();
     }
+
+    // --- 주소 (요구사항 29) ---
+
+    @ParameterizedTest
+    @ValueSource(strings = {"주소: 서울특별시 강남구 테헤란로 123, 45동 678호", "현주소 : 경기도 성남시 분당구",
+        "거주지：부산 해운대구", "Address: 123 Main St, Seoul", "Home Address: Seoul"})
+    void address_29_1(String text) {
+        MaskPlan plan = find(text + "  ");
+        assertThat(count(plan, RegionType.ADDRESS)).isEqualTo(1);
+        MaskRegion r = plan.regions().get(0);
+        assertThat(r.box().x()).isEqualTo(-1f);
+        assertThat(r.box().width()).isEqualTo(text.length() * W + 2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"이메일 주소: hong@example.com", "홈페이지 주소: example.com/me", "주소 체계를 개편한 프로젝트",
+        "IP 주소 관리 도구: 사내 배포", "배송지주소: 검증 로직 개발", "Email address: a@b.co", "주소:"})
+    void address_29_2_notMatched(String text) {
+        assertThat(count(find(text), RegionType.ADDRESS)).isZero();
+    }
 }

@@ -66,7 +66,7 @@ public final class PdfTypes {
     }
 
     public enum RegionType {
-        EMAIL, URL, PHONE, TERM, IMAGE, MANUAL, IDNUM
+        EMAIL, URL, PHONE, TERM, IMAGE, MANUAL, IDNUM, ADDRESS
     }
 
     /** 검게 칠할 영역(포인트). */

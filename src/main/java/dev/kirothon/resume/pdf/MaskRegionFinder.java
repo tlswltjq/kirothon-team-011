@@ -64,6 +64,15 @@ public class MaskRegionFinder {
                     + "|\\d{2}\\s*[.\\-/]\\s*\\d{1,2}\\s*[.\\-/]\\s*\\d{1,2}|\\d{2}" + YMD + "(?!\\d))",
             Pattern.CASE_INSENSITIVE);
 
+    /**
+     * '주소:' 같은 표지와 그 줄의 나머지(요구사항 29). 쌍점이 있을 때만 잡고, '이메일 주소'·'홈페이지 주소'처럼
+     * 다른 것을 가리키는 표지는 건드리지 않는다. 줄 끝 공백은 뺀다.
+     */
+    static final Pattern ADDRESS = Pattern.compile(
+            "(?<!이메일 )(?<!메일 )(?<!홈페이지 )(?<!웹사이트 )(?<!블로그 )(?<!e-mail )(?<!email )(?<!web )(?<![A-Za-z가-힣])"
+                    + "(?:현\\s?주소|주소|거주지|Home Address|Address)\\s*[:：]\\s*\\S(?:.*\\S)?",
+            Pattern.CASE_INSENSITIVE);
+
     /** 지원 직무 검사(요구사항 2.12): 이메일·URL·전화 패턴이 하나라도 있으면 true. */
     public boolean containsContactPattern(String text) {
         if (text == null) {
@@ -118,6 +127,10 @@ public class MaskRegionFinder {
         }
         for (LineText line : lines) {
             scan(line, PHONE, RegionType.PHONE, regions);
+        }
+
+        for (LineText line : lines) {
+            scan(line, ADDRESS, RegionType.ADDRESS, regions);
         }
 
         // 3. 이미지
