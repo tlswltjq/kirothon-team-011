@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class ReviewService {
     static final int MAX_PINS = 50;
+    /** fair 모드에서 평가를 써 준 횟수로 얻는 우선순위 상한. */
+    static final int MAX_CREDIT = 3;
+    public static final String MODE_UNIFORM = "uniform";
+    public static final String MODE_FAIR = "fair";
 
     private final ReviewRepository reviews;
     private final AnnotationRepository annotations;
@@ -38,10 +43,17 @@ public class ReviewService {
     private final PageImageRepository images;
     private final RandomPicker picker;
     private final TransactionTemplate tx;
+    private final String queueMode;
 
     public ReviewService(ReviewRepository reviews, AnnotationRepository annotations, ResumeRepository resumes,
                          ResumeVersionRepository versions, PageImageRepository images, RandomPicker picker,
-                         PlatformTransactionManager txManager) {
+                         PlatformTransactionManager txManager,
+                         @Value("${app.review-queue.mode:uniform}") String queueMode) {
+        String mode = queueMode == null ? "" : queueMode.strip().toLowerCase(java.util.Locale.ROOT);
+        if (!mode.equals(MODE_UNIFORM) && !mode.equals(MODE_FAIR)) {
+            throw new IllegalArgumentException("app.review-queue.mode must be uniform or fair");
+        }
+        this.queueMode = mode;
         this.reviews = reviews;
         this.annotations = annotations;
         this.resumes = resumes;
@@ -61,10 +73,50 @@ public class ReviewService {
         if (skip != null && candidates.size() >= 2) {
             candidates.remove(skip);
         }
+        if (MODE_FAIR.equals(queueMode)) {
+            candidates = fairFront(candidates);
+        }
         UUID chosen = candidates.get(picker.pick(candidates.size()));
         ResumeVersion v = versions.findById(chosen).orElseThrow(ApiException::notFound);
         Resume r = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
         return Optional.of(new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount()));
+    }
+
+    public String queueMode() {
+        return queueMode;
+    }
+
+    /**
+     * fair 모드(요구사항 15): 후보마다 우선순위 = 받은 평가 수 - min(주인이 남에게 써 준 평가 수, 3)를 구해
+     * 값이 가장 작은 후보들만 남긴다(순서 유지). 그 안에서는 균등 무작위다.
+     * 평가를 한 번도 하지 않은 사람의 이력서도 후보에서 빠지지 않고, 앞선 후보를 평가하고 나면 차례가 온다.
+     */
+    private List<UUID> fairFront(List<UUID> candidates) {
+        Map<UUID, Long> received = new java.util.HashMap<>();
+        for (Object[] row : reviews.countsByVersions(candidates)) {
+            received.put((UUID) row[0], (Long) row[1]);
+        }
+        Map<UUID, UUID> ownerOf = new java.util.HashMap<>();
+        for (Object[] row : reviews.ownersByVersions(candidates)) {
+            ownerOf.put((UUID) row[0], (UUID) row[1]);
+        }
+        Map<UUID, Long> given = new java.util.HashMap<>();
+        List<UUID> owners = ownerOf.values().stream().distinct().toList();
+        if (!owners.isEmpty()) {
+            for (Object[] row : reviews.givenCounts(owners)) {
+                given.put((UUID) row[0], (Long) row[1]);
+            }
+        }
+        Map<UUID, Long> priority = new java.util.HashMap<>();
+        long best = Long.MAX_VALUE;
+        for (UUID id : candidates) {
+            long credit = Math.min(MAX_CREDIT, given.getOrDefault(ownerOf.get(id), 0L));
+            long p = received.getOrDefault(id, 0L) - credit;
+            priority.put(id, p);
+            best = Math.min(best, p);
+        }
+        long front = best;
+        return candidates.stream().filter(id -> priority.get(id) == front).toList();
     }
 
     /** 게시된 마스킹 PNG만. 초안·없는 버전·없는 페이지는 404(11.5). */

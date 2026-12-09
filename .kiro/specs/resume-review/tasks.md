@@ -105,6 +105,13 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - 테스트: `ManualMaskApiTest` 6개(추가·삭제와 픽셀, 검증 실패, 50개 상한, 단어 변경 후 유지·게시, 스캔본, 주인 전용), E2E 1개(드래그·삭제·숫자 입력·게시 후 픽셀)
   - _요구사항: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
 
+- [x] 17. 확장 4: 평가한 만큼 먼저 노출(fair 모드, 선택 설정) (2026-12-09 구현)
+  - `app.review-queue.mode`(기본 `uniform`, `REVIEW_QUEUE_MODE=fair`로 켬). 잘못된 값이면 기동 실패
+  - `ReviewService.fairFront`: 우선순위 = 받은 평가 수 - min(주인이 써 준 평가 수, 3), 최솟값 후보 안에서 균등 무작위. 후보 통계는 묶음 쿼리 3개(`ReviewRepository.countsByVersions`·`ownersByVersions`·`givenCounts`)
+  - `GET /api/review-queue/policy`, 평가하기 화면 안내(`#fair-note`)
+  - 테스트: `FairQueueApiTest` 6개, `ReviewApiTest.req6_4_defaultQueuePolicyIsUniform`
+  - _요구사항: 15.1, 15.2, 15.3, 15.4, 15.5_
+
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 
 화면 요구사항 번호가 직접 대응하지 않는 항목은 `ux-flow 절 번호`로 적었다. 코드 존재는 `src/main/resources/static/`을 grep으로 확인했다.

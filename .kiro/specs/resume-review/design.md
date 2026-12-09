@@ -90,6 +90,7 @@ sequenceDiagram
 | MyResumeController | 변경 비교(주인 전용, no-store) | `GET /api/my/resumes/{id}/versions/{no}/diff` → {fromVersionNo, toVersionNo, added, removed, kept, noText, lines[{type: KEPT/REMOVED/ADDED, text}]}. 이전 버전이 없으면 409 `NO_PREVIOUS_VERSION` | 10.x |
 | MyResumeController | 수동 박스 마스킹 추가·삭제(초안만, 주인 전용) | `POST /api/my/resumes/{id}/versions/{no}/manual-masks` {page, x, y, w, h} / `DELETE .../manual-masks/{maskId}` → `OwnerVersionView` | 13.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
+| ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
 | ReviewController | 평가 제출(핀 + 총평 + 총점) | `POST /api/versions/{versionId}/reviews` → 201, 본문 없음(엔티티·식별자를 돌려주지 않는다. 교차 리뷰 반영 2026-11-14) | 7.5, 7.6, 8.x |
 | DemoStatusController | 데모 활성 여부(항상 등록, 인증 불필요) | `GET /api/demo` → {enabled} | 12.2 |

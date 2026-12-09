@@ -22,6 +22,19 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
             + "order by v.publishedAt asc, v.id asc")
     List<UUID> candidateVersionIds(@Param("me") UUID me);
 
+    /** [versionId, 평가 수] 평가가 없는 버전은 행이 없다. */
+    @Query("select rv.versionId, count(rv) from Review rv where rv.versionId in :ids group by rv.versionId")
+    List<Object[]> countsByVersions(@Param("ids") List<UUID> ids);
+
+    /** [versionId, ownerId] */
+    @Query("select v.id, r.ownerId from ResumeVersion v, Resume r where v.resumeId = r.id and v.id in :ids")
+    List<Object[]> ownersByVersions(@Param("ids") List<UUID> ids);
+
+    /** [reviewerId, 남에게 써 준 평가 수] 샘플 평가는 세지 않는다. */
+    @Query("select rv.reviewerId, count(rv) from Review rv where rv.reviewerId in :users and rv.sample = false "
+            + "group by rv.reviewerId")
+    List<Object[]> givenCounts(@Param("users") List<UUID> users);
+
     @Query("select count(rv) from Review rv where rv.versionId = :versionId")
     long countByVersion(@Param("versionId") UUID versionId);
 

@@ -171,6 +171,14 @@ class ReviewApiTest {
     // ---------- 6: 무작위 평가 대상 ----------
 
     @Test
+    void req6_4_defaultQueuePolicyIsUniform() throws Exception {
+        mvc.perform(get("/api/review-queue/policy").header("X-Anon-Token", token()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mode")
+                        .value("uniform"));
+    }
+
+    @Test
     void req6_1_6_3_nextReturnsOnlyFourFieldsAndExcludesOwnAndDraft() throws Exception {
         String a = token();
         String b = token();

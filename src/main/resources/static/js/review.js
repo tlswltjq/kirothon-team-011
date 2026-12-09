@@ -439,4 +439,14 @@ $('other-btn').addEventListener('click', () => {
 $('retry-btn').addEventListener('click', () => loadNext(null));
 
 renderNav();
-loadNext(null);
+loadNext(null).finally(showPolicy);
+
+// 노출 방식이 fair일 때만 '평가하면 내 이력서가 먼저 보인다'는 안내를 보인다(요구사항 15).
+async function showPolicy() {
+  try {
+    const p = await api('/api/review-queue/policy');
+    if (p && p.mode === 'fair') document.getElementById('fair-note').classList.remove('hidden');
+  } catch (err) {
+    // 안내는 선택 사항이라 실패해도 무시한다.
+  }
+}

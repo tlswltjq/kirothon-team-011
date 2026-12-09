@@ -33,6 +33,15 @@ public class ReviewController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    public record QueuePolicy(String mode) {
+    }
+
+    /** 노출 방식(uniform: 균등 무작위, fair: 평가 적은 이력서·평가를 써 준 사람 우선). 화면 안내용. */
+    @GetMapping("/api/review-queue/policy")
+    public QueuePolicy policy() {
+        return new QueuePolicy(service.queueMode());
+    }
+
     @GetMapping(value = "/api/versions/{versionId}/pages/{p}", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> page(@PathVariable UUID versionId, @PathVariable int p) {
         byte[] png = service.publishedPage(versionId, p);
