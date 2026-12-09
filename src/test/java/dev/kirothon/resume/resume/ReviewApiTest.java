@@ -198,7 +198,7 @@ class ReviewApiTest {
         assertThat((Object) JsonPath.read(body, "$.targetRole")).isEqualTo("백엔드 개발자");
         assertThat((Object) JsonPath.read(body, "$.pageCount")).isEqualTo(1);
         assertThat(JsonPath.<java.util.Map<String, Object>>read(body, "$").keySet())
-                .containsExactlyInAnyOrder("versionId", "versionNo", "targetRole", "pageCount", "reviewFocus");
+                .containsExactlyInAnyOrder("versionId", "versionNo", "targetRole", "pageCount", "reviewFocus", "candidateCount");
 
         // c는 초안만 있으므로 후보 둘, 고정 인덱스로 선택 확인
         picker.index = 0;
@@ -1034,6 +1034,9 @@ class ReviewApiTest {
         Pub a = publishedResume(token(), "skip-a");
         Pub b = publishedResume(token(), "skip-b");
         Pub c = publishedResume(token(), "skip-c");
+        // 남은 수는 건너뛴 것과 상관없이 평가할 수 있는 전체 수다(요구사항 6.8).
+        assertThat((Integer) JsonPath.read(mvc.perform(get("/api/review-queue/next").param("skip", a.versionId().toString())
+                .header("X-Anon-Token", rater)).andReturn().getResponse().getContentAsString(), "$.candidateCount")).isEqualTo(3);
         // a, b를 건너뛰면 남은 c만 나온다(형식이 틀린 값과 중복은 무시).
         for (int i = 0; i < 5; i++) {
             String body = mvc.perform(get("/api/review-queue/next")

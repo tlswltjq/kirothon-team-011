@@ -191,6 +191,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 41. 확장 28: 건너뛴 이력서 기억하기 (2026-12-09 구현)
   - `GET /api/review-queue/next?skip=`의 쉼표 목록, `review.js`의 `skippedVersions`(sessionStorage)
   - _요구사항: 6.7_
+- [x] 42. 확장 29: 남은 대기열 보여 주기 (2026-12-09 구현)
+  - `ReviewTargetView.candidateCount`, 평가 화면 표시
+  - _요구사항: 6.8_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

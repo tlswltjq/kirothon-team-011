@@ -11,7 +11,7 @@ public final class ReviewViews {
 
     /** 평가자용: 이 네 필드만 내보낸다(11.2). */
     public record ReviewTargetView(UUID versionId, int versionNo, String targetRole, int pageCount,
-                                   String reviewFocus) {
+                                   String reviewFocus, int candidateCount) {
     }
 
     /** 숫자는 Double로 받아 정수 여부·NaN·범위를 서비스에서 직접 검사한다. */

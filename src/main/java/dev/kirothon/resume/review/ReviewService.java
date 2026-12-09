@@ -95,11 +95,12 @@ public class ReviewService {
     public Optional<ReviewTargetView> next(UUID me, List<UUID> skips, UUID resume) {
         UUID skip = skips.isEmpty() ? null : skips.get(0);
         List<UUID> candidates = new ArrayList<>(reviews.candidateVersionIds(me));
+        int total = candidates.size();
         if (candidates.isEmpty()) {
             return Optional.empty();
         }
         if (resume != null && candidates.contains(resume)) {
-            return Optional.of(target(resume));
+            return Optional.of(target(resume, total));
         }
         List<UUID> remaining = new ArrayList<>(candidates);
         remaining.removeAll(skips);
@@ -111,13 +112,14 @@ public class ReviewService {
         if (MODE_FAIR.equals(queueMode)) {
             candidates = fairFront(candidates);
         }
-        return Optional.of(target(candidates.get(picker.pick(candidates.size()))));
+        return Optional.of(target(candidates.get(picker.pick(candidates.size())), total));
     }
 
-    private ReviewTargetView target(UUID chosen) {
+    /** total: 지금 이 사용자가 평가할 수 있는 버전 수(이 버전 포함, 요구사항 6.8). */
+    private ReviewTargetView target(UUID chosen, int total) {
         ResumeVersion v = versions.findById(chosen).orElseThrow(ApiException::notFound);
         Resume r = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
-        return new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount(), r.getReviewFocus());
+        return new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount(), r.getReviewFocus(), total);
     }
 
     public String queueMode() {

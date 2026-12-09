@@ -229,7 +229,9 @@ async function loadNext(skip, opts = {}) {
     state.target = target;
     status('');
     $('target-role').textContent = `지원 직무: ${target.targetRole}`;
-    $('target-version').textContent = `· v${target.versionNo} · ${target.pageCount}쪽`;
+    // 남은 대기열(요구사항 6.8): 이 이력서를 포함해 지금 평가할 수 있는 수.
+    const left = target.candidateCount > 1 ? ` · 평가할 이력서 ${target.candidateCount}개` : '';
+    $('target-version').textContent = `· v${target.versionNo} · ${target.pageCount}쪽${left}`;
     // 주인이 평가자에게 남긴 말(요구사항 37).
     $('target-focus').textContent = target.reviewFocus ? `주인이 남긴 말: ${target.reviewFocus}` : '';
     $('target-focus').classList.toggle('hidden', !target.reviewFocus);
