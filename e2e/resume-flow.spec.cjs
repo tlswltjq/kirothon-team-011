@@ -250,6 +250,7 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await friend.locator('#flag-box summary').click();
   await friend.locator('#flag-page').selectOption('1');
   await shot(friend, '12-friend-flag-box');
+  await axeCheck(friend, '평가하기(개인정보 알림 상자·주인이 남긴 말)');
   friend.once('dialog', (d) => d.accept());
   await friend.locator('#flag-btn').click();
   await expect(friend.locator('#done-area .banner')).toContainText('알려 주셔서 고마워요');
@@ -257,6 +258,7 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await owner.locator('#resume-list li button').first().click();
   await expect(owner.locator('[data-flag="2"]')).toContainText('1쪽에 가려지지 않은 개인정보');
   await shot(owner, '13-owner-flag-notice');
+  await axeCheck(owner, '내 이력서(개인정보 알림 안내)');
   await expect(owner.locator('button[data-ask="2"]')).toHaveCount(0);
   await owner.locator('button[data-pause="2"]').click();
   await expect(owner.locator('[data-flag="2"]')).toHaveCount(0);
@@ -624,6 +626,7 @@ test('375px 모바일: 새 화면(복구, 직접 가리기, 평가하기, 내 �
   await page.locator('#review-guide summary').click();
   await noOverflow('평가하기(핀 분류·알림 상자 펼침)');
   await shot(page, '14-mobile-review');
+  await axeCheck(page, '평가하기(모바일, 핀 분류)');
 
   await page.goto('/upload.html');
   await page.locator('#title').fill('모바일 확인');
