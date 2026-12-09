@@ -570,4 +570,19 @@ class MyResumeApiTest {
                 .andExpect(jsonPath("$.version.preview.counts.IDNUM").value(2))
                 .andExpect(jsonPath("$.version.preview.counts.PHONE").value(1));
     }
+
+    @Test
+    void req29_wrappedAddressFromARealPdfMasksBothLinesAndLeavesOtherLines() throws Exception {
+        String token = newToken();
+        byte[] pdf = ResumePdfs.lines("Jane Doe",
+                "Address: 123 Main Street, Mapo-gu,",
+                "Apt 101-1203, Seoul",
+                "Server address: 10.0.0.1 range design for the payment cluster",
+                "Built reliable backend services for ten years and led a small platform team.");
+        mvc.perform(multipart("/api/my/resumes").file(file(pdf))
+                        .param("title", "제목").param("targetRole", "백엔드 개발자").header("X-Anon-Token", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version.preview.counts.ADDRESS").value(2))
+                .andExpect(jsonPath("$.version.preview.counts.IDNUM").value(0));
+    }
 }

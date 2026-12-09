@@ -58,6 +58,29 @@ final class ResumePdfs {
         }
     }
 
+    /** 주어진 줄만 담은 한 쪽짜리 PDF(사진 없음). 줄 단위 가림을 실제 추출 경로로 볼 때 쓴다. */
+    static byte[] lines(String... lines) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(612f, 792f));
+            doc.addPage(page);
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                float y = 740;
+                for (String line : lines) {
+                    cs.beginText();
+                    cs.setFont(font, 12);
+                    cs.newLineAtOffset(50, y);
+                    cs.showText(line);
+                    cs.endText();
+                    y -= 22;
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
     /** 스캔본 모양: 텍스트 층 없이 쪽 전체를 덮는 밝은 회색 이미지 한 장. */
     static byte[] scanned() throws IOException {
         try (PDDocument doc = new PDDocument()) {
