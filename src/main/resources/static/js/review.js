@@ -83,6 +83,11 @@ const DRAFT_KEY = 'reviewDraft';
 let restorePending = true; // 화면을 연 뒤 첫 이력서를 받을 때까지만 임시 저장을 되살린다.
 let saveTimer = null;
 
+function linkedVersion() {
+  const v = new URLSearchParams(window.location.search).get('resume');
+  return v && /^[0-9a-fA-F-]{36}$/.test(v) ? v.toLowerCase() : null;
+}
+
 function readDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -152,13 +157,15 @@ async function loadNext(skip, opts = {}) {
   resetView();
   // 첫 로드에서는 쓰던 평가를 되살리고, 그 뒤(제출·건너뛰기)에는 지난 임시 저장을 버린다.
   let draft = restorePending ? readDraft() : null;
+  // 평가 부탁 링크(요구사항 34): 주소의 resume 값은 첫 로드에서만 쓰고, 쓰던 평가보다 먼저 본다.
+  const linked = restorePending ? linkedVersion() : null;
   if (!restorePending) clearDraft();
   status('평가할 이력서를 고르는 중이에요…');
   try {
     await ensureAnon();
     let target;
     try {
-      target = await fetchNext(skip, draft && draft.versionId);
+      target = await fetchNext(skip, linked || (draft && draft.versionId));
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await ensureAnon(); // api.js가 지운 토큰을 새로 받고 한 번만 다시 요청
@@ -172,6 +179,13 @@ async function loadNext(skip, opts = {}) {
     restorePending = false;
     const restored = !!(draft && target && target.versionId === draft.versionId);
     if (!restored) clearDraft();
+    if (linked) {
+      // 새로 고침이나 다음 이력서에서 같은 링크가 다시 적용되지 않게 주소에서 지운다.
+      window.history.replaceState(null, '', window.location.pathname);
+      if (!target || target.versionId !== linked) {
+        banner('링크의 이력서는 지금 평가할 수 없어요. 대신 다른 이력서를 보여 드려요.', 'warn');
+      }
+    }
     if (!target) {
       showEmpty(opts.afterSubmit);
       return;

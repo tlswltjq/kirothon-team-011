@@ -225,6 +225,23 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await owner.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
   await expect(owner.locator('.my-page .my-pin')).toHaveCount(2);
 
+  // ---- 평가 부탁 링크: 새 사람이 링크로 들어오면 그 버전(v2)을 바로 받는다(요구사항 34) ----
+  await owner.locator('#resume-list li button').first().click();
+  const askLink = await owner.locator('button[data-ask="2"]').getAttribute('data-link');
+  expect(askLink).toMatch(/\/review\.html\?resume=[0-9a-f-]{36}$/);
+  const friend = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+  await friend.goto(askLink);
+  await expect(friend.locator('#review-area')).toBeVisible();
+  await expect(friend.locator('#target-version')).toContainText('v2');
+  await expect(friend).toHaveURL(/review\.html$/);
+  // 이미 그 버전을 평가할 수 없는 사람(주인 자신)은 안내와 함께 다른 이력서나 빈 화면을 본다.
+  await owner.goto(askLink);
+  await expect(owner.locator('#done-area .banner')).toContainText('링크의 이력서는 지금 평가할 수 없어요');
+  await owner.goto('/my.html');
+  await owner.locator('#resume-list li button').first().click();
+  await owner.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
+  await expect(owner.locator('.my-page .my-pin')).toHaveCount(2);
+
   // ---- 평가자: 주인이 핀을 반영 표시하면 '내가 남긴 평가'에 보인다(요구사항 20) ----
   await rater.goto('/review.html');
   await rater.locator('#given-link').click();

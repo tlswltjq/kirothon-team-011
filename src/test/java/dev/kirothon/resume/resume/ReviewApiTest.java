@@ -922,6 +922,28 @@ class ReviewApiTest {
         assertThat((String) JsonPath.read(own, "$.versionId")).isEqualTo(b.versionId().toString());
     }
 
+    @Test
+    void req34_ownerSeesTheVersionIdThatAnAskLinkCarries() throws Exception {
+        String owner = token();
+        String friend = token();
+        publishedResume(token(), "resume-other");
+        Pub mine = publishedResume(owner, "resume-mine");
+        String detail = mvc.perform(get("/api/my/resumes/" + mine.resumeId()).header("X-Anon-Token", owner))
+                .andReturn().getResponse().getContentAsString();
+        String linkId = JsonPath.read(detail, "$.versions[0].versionId");
+        assertThat(linkId).isEqualTo(mine.versionId().toString());
+        // 링크를 받은 사람은 다른 후보가 있어도 그 버전을 받는다.
+        String body = mvc.perform(get("/api/review-queue/next").param("resume", linkId)
+                .header("X-Anon-Token", friend)).andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(body, "$.versionId")).isEqualTo(linkId);
+        // 주인이 받기를 멈추면 링크는 그 버전을 더 주지 않는다.
+        mvc.perform(put("/api/my/resumes/" + mine.resumeId() + "/versions/" + mine.versionNo() + "/paused")
+                .header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content("{\"paused\":true}"));
+        String after = mvc.perform(get("/api/review-queue/next").param("resume", linkId)
+                .header("X-Anon-Token", friend)).andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(after, "$.versionId")).isNotEqualTo(linkId);
+    }
+
     // ---------- 27: 도움이 됐어요 ----------
 
     @Test

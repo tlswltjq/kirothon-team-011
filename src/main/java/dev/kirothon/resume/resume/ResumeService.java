@@ -204,7 +204,7 @@ public class ResumeService {
         List<VersionSummary> list = versions.findByResumeIdOrderByVersionNoAsc(r.getId()).stream()
                 .map(v -> {
                     BigDecimal avg = reviews.averageScore(v.getId());
-                    return new VersionSummary(v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
+                    return new VersionSummary(v.getId(), v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
                             v.getPageCount(), (int) reviews.countByVersion(v.getId()),
                             avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0), v.isPaused());
                 })

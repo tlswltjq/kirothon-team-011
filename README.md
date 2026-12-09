@@ -58,6 +58,7 @@
 | 평가 받기 멈춤: 이력서를 지우지 않고 평가 대상에서만 뺌(받은 평가는 유지, 되돌릴 수 있음) | 문제 1: 공개 범위를 주인이 계속 통제 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`setPaused`), `src/main/resources/static/js/my.js` |
 | 평가 한눈에 보기: 점수 분포와 쪽별 핀 수 요약 | 문제 3: 평가가 쌓이면 어디부터 고칠지 한눈에 안 보임 | `src/main/resources/static/js/my.js`(`renderStats`) |
 | 쓰던 평가 이어 쓰기: 새로 고침·창 닫기에도 핀·총평·총점을 브라우저에 임시 저장해 되살림 | 문제 2: 공들인 평가가 실수 한 번에 사라지면 평가자가 떠남 | `src/main/resources/static/js/review.js`(`saveDraft`, `applyDraft`) |
+| 평가 부탁 링크: 주인이 버전마다 평가 화면으로 바로 가는 주소를 복사해 아는 사람에게 부탁 | 문제 2: 평가자가 적은 초기에 첫 평가를 받기 어려움 | `src/main/resources/static/js/my.js`(`data-ask`), `src/main/resources/static/js/review.js`(`linkedVersion`) |
 | 도움이 됐어요: 주인이 고마운 평가에 표시하면 그 평가자만 알게 됨 | 문제 2: 평가자에게 돌아가는 보상이 없음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`thankReview`), `src/main/resources/static/js/given.js` |
 | 주민등록번호·생년월일 자동 가림: 주민번호 형식과 '생년월일' 표지가 붙은 날짜를 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`IDNUM`) |
 | 주소 자동 가림: '주소:' 표지가 붙은 줄을 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`ADDRESS`) |
@@ -141,7 +142,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 268개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 269개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

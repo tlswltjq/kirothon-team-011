@@ -276,6 +276,23 @@ async function openResume(resumeId, autoOpen) {
           }
         });
         li.appendChild(pauseBtn);
+        // 평가 부탁 링크(요구사항 34): 아는 사람에게 이 버전을 바로 평가해 달라고 보낼 수 있다.
+        if (!v.paused && v.versionId) {
+          const link = `${window.location.origin}/review.html?resume=${encodeURIComponent(v.versionId)}`;
+          const askBtn = el('button', { text: '평가 부탁 링크 복사', cls: 'secondary', attrs: { type: 'button', 'data-ask': v.versionNo, 'data-link': link } });
+          askBtn.addEventListener('click', async () => {
+            let copied = false;
+            try {
+              await navigator.clipboard.writeText(link);
+              copied = true;
+            } catch (e) {
+              copied = false;
+            }
+            const note = '링크로 부탁하면 누가 평가했는지 짐작할 수 있어요. 받는 사람에게는 가린 이미지와 지원 직무만 보여요.';
+            setStatus(copied ? `링크를 복사했어요. ${note}` : `복사하지 못했어요. 이 주소를 직접 보내 주세요: ${link} ${note}`);
+          });
+          li.appendChild(askBtn);
+        }
         if (v.versionNo > minNo) {
           const diffBtn = el('button', { text: '변경 비교', cls: 'secondary', attrs: { type: 'button', 'data-diff': v.versionNo } });
           diffBtn.addEventListener('click', () => openDiff(resumeId, v.versionNo));

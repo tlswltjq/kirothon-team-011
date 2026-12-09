@@ -37,7 +37,8 @@ public final class ResumeViews {
                                 int reviewCount, int newReviewCount) {
     }
 
-    public record VersionSummary(int versionNo, String status, Instant publishedAt, int pageCount,
+    /** versionId는 주인이 평가 부탁 링크를 만들 때 쓴다(요구사항 34). */
+    public record VersionSummary(UUID versionId, int versionNo, String status, Instant publishedAt, int pageCount,
                                  int reviewCount, Double averageScore, int newReviewCount, boolean paused) {
     }
 
