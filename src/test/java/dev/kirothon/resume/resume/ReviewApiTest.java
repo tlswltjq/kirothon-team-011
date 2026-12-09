@@ -1116,7 +1116,9 @@ class ReviewApiTest {
         for (String bad : new String[] {ok + " 궁금하면 me@example.com 으로 연락 주세요.", ok + " 010-1234-5678 로 전화 주세요.",
             ok + " https://example.com/consulting 참고하세요.", ok + " www.example.com 에서 첨삭해 드려요.",
             ok + " t.me/myhandle 로 오세요.", ok + " open.kakao.com/o/abcd 로 오세요.", ok + " 010/1234/5678",
-            ok + " ０１０-１２３４-５６７８", ok + " me＠example.com", ok + " 010\u200B-1234-5678", ok + " +1 415 555 1234"}) {
+            ok + " ０１０-１２３４-５６７８", ok + " me＠example.com", ok + " 010\u200B-1234-5678", ok + " +1 415 555 1234",
+            ok + " 010 - 1234 - 5678", ok + " 010  1234  5678", ok + " 010~1234~5678", ok + " 010)1234-5678",
+            ok + " +82 (0)10-1234-5678", ok + " 0\u034F10-1234-5678", ok + " wa.me/821012345678", ok + " linktr.ee/me"}) {
             MvcResult r = submit(rater, p.versionId(), body(3, bad, "[]"));
             assertThat(r.getResponse().getStatus()).isEqualTo(400);
             assertThat((String) JsonPath.read(r.getResponse().getContentAsString(), "$.fields.summary")).contains("익명");
@@ -1130,7 +1132,8 @@ class ReviewApiTest {
         // 조언에 흔한 표기(도메인 이름, 연도 범위, 수치)는 막지 않는다.
         MvcResult fine = submit(rater, p.versionId(), body(4,
                 "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요."
-                        + " react@18.2.0 대신 최신 버전을 쓰고, 기간 05.2019-2021 표기와 2020.01 2021 2022 를 통일하세요.",
+                        + " react@18.2.0 대신 최신 버전을 쓰고, 기간 05.2019-2021 표기와 2020.01 2021 2022 를 통일하세요."
+                        + " spring-boot@3.2.0.RELEASE, hibernate@6.4.4.Final 표기도 맞춰 주세요.",
                 "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"2020.03-2021.05 기간에 한 일을 3개로 줄이세요\"}]"));
         assertThat(fine.getResponse().getStatus()).isEqualTo(201);
     }
@@ -1163,6 +1166,12 @@ class ReviewApiTest {
         String next = mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", rater)).andReturn()
                 .getResponse().getContentAsString();
         assertThat((String) JsonPath.read(next, "$.reviewFocus")).isEqualTo("경력 기술이 읽기 쉬운지 봐 주세요");
+        // 이모지를 잇는 문자(ZWJ)는 한 줄 글에서 허용한다.
+        mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON)
+                .content(body.apply("꼼꼼히 봐 주세요 \uD83E\uDDD1\u200D\uD83D\uDCBB"))).andExpect(result ->
+                assertThat(result.getResponse().getStatus()).isEqualTo(204));
+        mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON)
+                .content(body.apply("경력 기술이 읽기 쉬운지 봐 주세요")));
         // 값을 보내지 않으면 그대로 두고, 빈 값을 보내면 지운다.
         mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply(null)));
         assertThat((String) JsonPath.read(mvc.perform(get(url).header("X-Anon-Token", owner)).andReturn().getResponse()

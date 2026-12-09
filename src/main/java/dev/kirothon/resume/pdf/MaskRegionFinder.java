@@ -103,28 +103,39 @@ public class MaskRegionFinder {
     }
 
     private static final Pattern LINK = Pattern.compile(
-            "https?://|www\\.|(?<![\\w.])(?:t\\.me|open\\.kakao\\.com|bit\\.ly|discord\\.gg)/", Pattern.CASE_INSENSITIVE);
+            "https?://|www\\.|(?<![\\w.])(?:t\\.me|wa\\.me|open\\.kakao\\.com|pf\\.kakao\\.com|bit\\.ly|linktr\\.ee|discord\\.gg)/", Pattern.CASE_INSENSITIVE);
 
     /** 평가 글용 이메일: 끝이 글자인 도메인만 본다("react@18.2.0" 같은 버전 표기는 이메일이 아니다). */
     private static final Pattern MAIL_STRICT = Pattern.compile(
-            "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}");
+            "[A-Za-z0-9._%+\\-]+@(?!\\d+\\.\\d)[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}");
+
+    /** 평가 글용 전화번호 구분자: 공백·기호가 몇 개 끼어도 본다("010 - 1234 - 5678", "010)1234~5678"). */
+    private static final String LOOSE_SEP = "[\\s\\-./_~,()]{0,3}";
 
     /** 평가 글용 전화번호: 휴대폰과 +국가번호만 본다. 지역번호 꼴은 "05.2019-2021" 같은 기간 표기와 겹쳐서 보지 않는다. */
     private static final Pattern MOBILE = Pattern.compile(
-            "(?<!\\d)(?:\\+82[-. ]?0?1[016789]|01[016789])[-. /_]?\\d{3,4}[-. /_]?\\d{4}(?!\\d)"
+            "(?<!\\d)(?:\\+82[\\s\\-.(]{0,3}0?\\)?[\\s\\-.]{0,2}1[016789]|01[016789])"
+                    + LOOSE_SEP + "\\d{3,4}" + LOOSE_SEP + "\\d{4}(?!\\d)"
                     + "|\\+\\d{1,3}[-. ]\\d{2,4}[-. ]\\d{3,4}[-. ]\\d{3,4}(?!\\d)");
 
-    /** 전각 문자·호환 문자를 보통 글자로 바꾸고 보이지 않는 서식 문자를 뺀다(패턴 우회 방지). */
+    /** 전각 문자·호환 문자를 보통 글자로 바꾸고 보이지 않는 서식 문자와 결합 기호를 뺀다(패턴 우회 방지). */
     public static String normalizeForCheck(String text) {
         String n = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC);
         StringBuilder sb = new StringBuilder(n.length());
-        n.codePoints().filter(c -> Character.getType(c) != Character.FORMAT).forEach(sb::appendCodePoint);
+        n.codePoints().filter(c -> {
+            int t = Character.getType(c);
+            return t != Character.FORMAT && t != Character.NON_SPACING_MARK && t != Character.ENCLOSING_MARK;
+        }).forEach(sb::appendCodePoint);
         return sb.toString();
     }
 
     /** 한 줄 글에 넣을 수 없는 문자(제어·서식 문자, 줄·문단 구분자)가 있으면 true. */
     public static boolean hasHiddenOrLineBreak(String text) {
         return text.codePoints().anyMatch(c -> {
+            if (c == 0x200D) {
+                // 이모지를 잇는 ZWJ는 허용한다(검사할 때는 normalizeForCheck가 빼고 본다).
+                return false;
+            }
             int t = Character.getType(c);
             return t == Character.CONTROL || t == Character.FORMAT || t == Character.LINE_SEPARATOR
                     || t == Character.PARAGRAPH_SEPARATOR;

@@ -579,6 +579,8 @@ $('other-btn').addEventListener('click', () => {
     if (!window.confirm('작성 중인 핀과 총평이 사라져요. 건너뛸까요?')) return;
   }
   const prevId = state.target ? state.target.versionId : null;
+  // 제출·알림이 진행 중이면 건너뛰지 않으므로 기억하지도 않는다.
+  if (state.busy) return;
   if (prevId) rememberSkip(prevId);
   loadNext(prevId, { prevId });
 });
@@ -607,6 +609,8 @@ $('flag-btn').addEventListener('click', async () => {
   }
   btn.disabled = false;
   state.busy = false;
+  // 멈추지 않는 알림(주인이 한 번 확인한 버전)이어도 알린 사람에게는 다시 보여 주지 않는다.
+  rememberSkip(versionId);
   banner('알려 주셔서 고마워요. 주인에게 전했어요.', 'ok');
   await loadNext(versionId);
 });

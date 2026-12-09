@@ -23,7 +23,10 @@ export function getNickname() {
 
 export function saveIdentity(token, nickname) {
   // 다른 익명 계정으로 바뀌면(복구 등) 예전 계정에서 쓰던 평가 임시 저장은 버린다.
-  if (localStorage.getItem(TOKEN_KEY) !== token) localStorage.removeItem('reviewDraft');
+  if (localStorage.getItem(TOKEN_KEY) !== token) {
+    localStorage.removeItem('reviewDraft');
+    sessionStorage.removeItem('skippedVersions'); // 건너뛴 기억(요구사항 6.7)도 예전 계정의 것이다.
+  }
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(NICK_KEY, nickname);
 }
@@ -33,6 +36,7 @@ export function clearIdentity() {
   localStorage.removeItem(NICK_KEY);
   localStorage.removeItem(RECOVERY_KEY);
   localStorage.removeItem('reviewDraft'); // 쓰던 평가(요구사항 26)는 그 익명 계정의 것이다.
+  sessionStorage.removeItem('skippedVersions');
 }
 
 // 복구 코드는 발급 응답에서만 온다. 사용자가 '적어 뒀어요'를 누를 때까지만 브라우저에 두고 그 뒤 지운다.
