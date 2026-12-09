@@ -42,6 +42,13 @@ public class ReviewController {
         return new QueuePolicy(service.queueMode());
     }
 
+    /** 내가 남긴 평가(최신 50개)와 핀 반영 수. */
+    @GetMapping("/api/my/reviews")
+    public java.util.List<ReviewViews.GivenReview> given(
+            @RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user) {
+        return service.givenReviews(user.getId());
+    }
+
     @GetMapping(value = "/api/versions/{versionId}/pages/{p}", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> page(@PathVariable UUID versionId, @PathVariable int p) {
         byte[] png = service.publishedPage(versionId, p);

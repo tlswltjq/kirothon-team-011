@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     boolean existsByVersionIdAndReviewerId(UUID versionId, UUID reviewerId);
 
+    /** 내가 남긴 평가 최신 50개(요구사항 20). */
+    List<Review> findTop50ByReviewerIdOrderByCreatedAtDescIdDesc(UUID reviewerId);
+
     List<Review> findByVersionIdOrderByCreatedAtAscIdAsc(UUID versionId);
 
     /** 후보: 게시됨 + 내 이력서 아님 + 내가 평가하지 않음. id만 읽는다(6.3). */

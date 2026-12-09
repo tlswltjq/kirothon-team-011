@@ -20,6 +20,11 @@ public final class ReviewViews {
     public record ReviewRequest(Double totalScore, String summary, List<PinRequest> pins) {
     }
 
+    /** 평가자가 보는 자기 평가 한 건. 이력서·주인을 가리키는 값은 넣지 않는다(요구사항 20.2). */
+    public record GivenReview(Instant createdAt, int totalScore, String summary, int pinCount,
+                              int resolvedCount) {
+    }
+
     public record HideRequest(Boolean hidden) {
     }
 

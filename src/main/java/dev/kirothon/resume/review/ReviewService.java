@@ -299,4 +299,28 @@ public class ReviewService {
         }
         reviews.markHidden(ordered.get(reviewerLabel - 1).getId(), hidden ? java.time.Instant.now() : null);
     }
+
+    /**
+     * 내가 남긴 평가와, 그 핀 중 주인이 '반영했어요'로 표시한 수(요구사항 20). 평가자에게 돌아가는 유일한 신호다.
+     * 어느 이력서였는지, 주인이 누구인지, 평가가 숨겨졌는지는 알려 주지 않는다.
+     */
+    public List<ReviewViews.GivenReview> givenReviews(UUID reviewerId) {
+        List<Review> mine = reviews.findTop50ByReviewerIdOrderByCreatedAtDescIdDesc(reviewerId);
+        if (mine.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, int[]> counts = new java.util.HashMap<>();
+        for (Annotation a : annotations.findByReviewIdInOrderByReviewIdAscSeqAsc(
+                mine.stream().map(Review::getId).toList())) {
+            int[] c = counts.computeIfAbsent(a.getReviewId(), k -> new int[2]);
+            c[0]++;
+            if (a.isResolved()) {
+                c[1]++;
+            }
+        }
+        return mine.stream().map(rv -> {
+            int[] c = counts.getOrDefault(rv.getId(), new int[2]);
+            return new ReviewViews.GivenReview(rv.getCreatedAt(), rv.getTotalScore(), rv.getSummary(), c[0], c[1]);
+        }).toList();
+    }
 }

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -773,5 +774,42 @@ class ReviewApiTest {
                 .isEqualTo(400);
         assertThat(jdbc.queryForObject("select count(*) from review where hidden_at is not null", Integer.class))
                 .isZero();
+    }
+
+    // ---------- 20: 내가 남긴 평가 ----------
+
+    @Test
+    void req20_reviewerSeesOwnReviewsWithResolvedCountsAndNoResumeIdentity() throws Exception {
+        String owner = token();
+        String rater = token();
+        String other = token();
+        Pub p = publishedResume(owner, "given");
+        assertThat(mvc.perform(get("/api/my/reviews").header("X-Anon-Token", rater)).andReturn().getResponse()
+                .getContentAsString()).isEqualTo("[]");
+        assertThat(submit(rater, p.versionId(), body(4, SUMMARY,
+                "[" + pin(1, 0.2, 0.2, "첫 핀") + "," + pin(1, 0.4, 0.4, "둘째 핀") + "]")).getResponse().getStatus())
+                .isEqualTo(201);
+        review(other, p, 2);
+        String base = "/api/my/resumes/" + p.resumeId() + "/versions/1";
+        mvc.perform(put(base + "/pins/1/2").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}"));
+        // 숨겨져도 평가자에게는 그대로 보이고, 숨김 여부는 드러나지 않는다.
+        mvc.perform(put(base + "/reviews/1/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"));
+
+        String mine = mvc.perform(get("/api/my/reviews").header("X-Anon-Token", rater)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat((Integer) JsonPath.read(mine, "$.length()")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(mine, "$[0].totalScore")).isEqualTo(4);
+        assertThat((Integer) JsonPath.read(mine, "$[0].pinCount")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(mine, "$[0].resolvedCount")).isEqualTo(1);
+        Map<String, Object> first = JsonPath.read(mine, "$[0]");
+        assertThat(first.keySet()).containsExactlyInAnyOrder("createdAt", "totalScore", "summary", "pinCount",
+                "resolvedCount");
+        assertThat(mine).doesNotContain(p.resumeId()).doesNotContain(p.versionId().toString());
+        // 주인은 남긴 평가가 없다. 토큰 없이는 401.
+        assertThat(mvc.perform(get("/api/my/reviews").header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString()).isEqualTo("[]");
+        assertThat(mvc.perform(get("/api/my/reviews")).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
 }

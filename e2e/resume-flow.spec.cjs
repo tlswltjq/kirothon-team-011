@@ -195,6 +195,20 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   // v1은 그대로 핀 2개
   await owner.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
   await expect(owner.locator('.my-page .my-pin')).toHaveCount(2);
+
+  // ---- 평가자: 주인이 핀을 반영 표시하면 '내가 남긴 평가'에 보인다(요구사항 20) ----
+  await rater.goto('/review.html');
+  await rater.locator('#given-link').click();
+  await expect(rater).toHaveURL(/given\.html/);
+  await expect(rater.locator('#given-list > li')).toHaveCount(1);
+  await expect(rater.locator('#given-list')).toContainText('핀 2개 중 0개 반영');
+  await owner.locator('input[data-resolve="1-1"]').check();
+  await expect(owner.locator('#pin-progress')).toHaveText('핀 2개 중 1개 반영');
+  await rater.reload();
+  await expect(rater.locator('#given-list')).toContainText('핀 2개 중 1개 반영');
+  await expect(rater.locator('#given-total')).toHaveText('평가 1개, 핀 2개를 남겼고 그중 1개가 반영됐어요.');
+  await rater.setViewportSize({ width: 375, height: 800 });
+  await noOverflow(rater, '내가 남긴 평가');
 });
 
 test('복구 코드: 한 번 보여 주고, 다른 브라우저에서 이어 쓰면 예전 브라우저는 끊긴다(요구사항 14)', async ({ browser }) => {

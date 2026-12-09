@@ -119,3 +119,7 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 .my-hidebtn { width: auto; min-height: 44px; margin-top: 6px; padding: 0 12px; font-size: 15px; }
 .my-reviews li.my-hidden { background: var(--paper); border-style: dashed; }
 .my-badge.my-hiddenbadge { background: var(--line); color: var(--ink); margin-left: 6px; }
+
+/* 내가 남긴 평가(요구사항 20) */
+.given-pins { margin-top: 6px; color: var(--muted); }
+.given-pins.given-hit { color: var(--ink); font-weight: bold; }
