@@ -92,12 +92,13 @@ public class MaskRegionFinder {
 
     private static final Pattern WHOLE_LINE = Pattern.compile("\\S(?:.*\\S)?");
 
-    /** 지원 직무 검사(요구사항 2.12): 이메일·URL·전화 패턴이 하나라도 있으면 true. */
+    /** 지원 직무 검사(요구사항 2.12): 이메일·URL·전화·주민번호(생년월일) 패턴이 하나라도 있으면 true. */
     public boolean containsContactPattern(String text) {
         if (text == null) {
             return false;
         }
-        return EMAIL.matcher(text).find() || URL.matcher(text).find() || PHONE.matcher(text).find();
+        return EMAIL.matcher(text).find() || URL.matcher(text).find() || PHONE.matcher(text).find()
+                || IDNUM.matcher(text).find();
     }
 
     public MaskPlan find(List<LineText> lines, List<ImageBox> images, List<String> terms) {

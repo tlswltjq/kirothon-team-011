@@ -363,4 +363,12 @@ class MaskRegionFinderTest {
                 List.of(), List.of());
         assertThat(count(single, RegionType.ADDRESS)).isEqualTo(1);
     }
+
+    @Test
+    void containsContactPattern_alsoCatchesResidentNumbersAndLabeledBirthDates() {
+        assertThat(finder.containsContactPattern("백엔드 950312-1234567")).isTrue();
+        assertThat(finder.containsContactPattern("백엔드 (1995년생)")).isTrue();
+        assertThat(finder.containsContactPattern("백엔드 개발자 3년차")).isFalse();
+        assertThat(finder.containsContactPattern("2024 신입 공채 백엔드")).isFalse();
+    }
 }
