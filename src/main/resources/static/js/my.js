@@ -8,7 +8,7 @@ const PALETTE = ['#7c3aed', '#1d4ed8', '#15803d', '#b45309', '#be185d', '#0e7490
 const colorOf = (label) => PALETTE[(((label - 1) % 8) + 8) % 8];
 
 const $ = (id) => document.getElementById(id);
-const state = { resumeId: null, versionNo: null, blobUrls: [], seq: 0, diffSeq: 0, reviews: [], wraps: [], filter: null };
+const state = { resumeId: null, versionNo: null, blobUrls: [], seq: 0, diffSeq: 0, reviews: [], wraps: [], filter: null, catFilter: null };
 
 function setStatus(msg, info) {
   const s = $('status');
@@ -401,6 +401,7 @@ async function openVersion(resumeId, v) {
     state.version = v;
     state.wraps = wraps;
     state.filter = null;
+    state.catFilter = null;
     $('export-btn').disabled = false;
     renderFilter();
     renderFiltered();
@@ -437,6 +438,27 @@ function renderFilter() {
   for (const label of labels) add(label, `평가자 ${label}`, colorOf(label));
 }
 
+// 분류 필터(요구사항 38.5): 분류가 붙은 핀이 있을 때만 보인다. 핀과 핀 목록만 거르고 평가 카드는 그대로 둔다.
+function renderCategoryFilter(reviews) {
+  const box = $('category-filter');
+  clear(box);
+  const counts = new Map();
+  for (const r of reviews) for (const p of r.pins) if (CATEGORY_LABELS[p.category]) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+  if (state.catFilter !== null && !counts.has(state.catFilter)) state.catFilter = null;
+  show('category-filter', counts.size > 0);
+  if (counts.size === 0) return;
+  const add = (value, text) => {
+    const btn = el('button', { text, cls: 'my-filterbtn', attrs: { type: 'button', 'aria-pressed': String(state.catFilter === value), 'data-cat': value || 'ALL' } });
+    btn.addEventListener('click', () => {
+      state.catFilter = value;
+      renderFiltered();
+    });
+    box.appendChild(btn);
+  };
+  add(null, '모든 분류');
+  for (const c of Object.keys(CATEGORY_LABELS)) if (counts.has(c)) add(c, `${CATEGORY_LABELS[c]} (${counts.get(c)})`);
+}
+
 function renderFiltered() {
   const reviews = state.filter === null ? state.reviews : state.reviews.filter((r) => r.reviewerLabel === state.filter);
   const shown = reviews.filter((r) => !r.hidden);
@@ -444,8 +466,12 @@ function renderFiltered() {
   clear($('pin-list'));
   clear($('review-list'));
   renderStats();
-  renderPins(state.wraps, shown);
-  renderPinList(shown);
+  renderCategoryFilter(shown);
+  // 핀 객체는 그대로 두고 목록만 거른다(반영 표시가 원본에 남도록).
+  const pinned = state.catFilter === null ? shown
+    : shown.map((r) => ({ ...r, pins: r.pins.filter((p) => p.category === state.catFilter) }));
+  renderPins(state.wraps, pinned);
+  renderPinList(pinned);
   renderReviews(reviews);
 }
 

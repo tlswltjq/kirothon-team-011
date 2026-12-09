@@ -518,6 +518,13 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await expect(page.locator('#stats-scores')).toContainText('점수 분포: 5점');
   await expect(page.locator('#stats-pages')).toContainText('쪽별 핀: 1쪽');
   await expect(page.locator('#stats-categories')).toHaveText('분류별 핀: 내용 4개 · 표현 2개 · 형식 1개');
+  // 분류 필터: 고른 분류의 핀만 남고, 다시 누르면 모두 보인다(요구사항 38.5).
+  await page.locator('#category-filter button[data-cat="FORMAT"]').click();
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(1);
+  await expect(page.locator('#pin-list > li')).toHaveCount(1);
+  await expect(page.locator('#review-list > li')).toHaveCount(3);
+  await page.locator('#category-filter button[data-cat="ALL"]').click();
+  await expect(page.locator('.my-page .my-pin')).toHaveCount(7);
 
   // 평가 숨기기: 평균이 바뀌고 그 평가자의 핀이 사라진다. 다시 보기로 되돌린다(요구사항 19).
   await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
