@@ -414,7 +414,8 @@ function renderPins() {
       el('div', { cls: 'head' },
         el('span', {}, el('span', { text: String(idx + 1), cls: 'pin', attrs: { 'aria-hidden': 'true' } }), el('span', { text: `${pin.page}쪽` })),
         del),
-      el('div', { cls: 'pos-row' }, posField('x', '가로'), posField('y', '세로'), catField),
+      el('div', { cls: 'pos-row' }, posField('x', '가로'), posField('y', '세로')),
+      el('div', { cls: 'pos-row cat-row' }, catField),
       posError('x'), posError('y'),
       ta, count, el('div', { cls: 'field-error pin-err', attrs: { id: `pin-err-${idx}` } })));
   });

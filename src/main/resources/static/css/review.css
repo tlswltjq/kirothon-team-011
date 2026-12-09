@@ -52,6 +52,7 @@
 .pos-row { display: flex; gap: 12px; margin-bottom: 8px; }
 .pos-field { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
 .pos-field input { width: 84px; min-height: 44px; font-size: 16px; padding: 6px 8px; border: 1px solid var(--field-line); border-radius: 8px; }
+.pos-field select { min-height: 44px; font-size: 16px; padding: 6px 8px; border: 1px solid var(--field-line); border-radius: 8px; background: #fff; }
 .review-panel { --field-line: #8A849B; }
 .review-panel textarea { border-color: var(--field-line); }
 .score label { border-color: var(--field-line); transition: transform .12s ease, background-color .12s ease; }
