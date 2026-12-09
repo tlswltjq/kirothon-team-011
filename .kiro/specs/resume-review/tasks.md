@@ -81,10 +81,10 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 
 ## 확장 (MVP 핵심·배포·녹화 준비 후, 이 순서로)
 
-- [ ] 12. 확장 1: 복구 코드로 다른 브라우저에서 이어 쓰기 (2026-11-14 확정 기능, 핵심 이후 첫 순위)
+- [x] 12. 확장 1: 복구 코드로 다른 브라우저에서 이어 쓰기 (2026-11-14 확정 기능, 핵심 이후 첫 순위. 2026-12-09 구현: `user/RecoveryService.java`, `user/RecoveryAttempt.java`, `UserController`의 `/recover`·`/me/recovery-code`, 화면 `recover.html`·`js/recover.js`·`js/nav.js`(`renderRecoveryNotice`), 테스트 `RecoveryApiTest` 8개 + E2E 1개)
   - 첫 발급 때 복구 코드 1회 표시·해시 저장, `POST /api/users/recover`, 이전 토큰 무효화, 연속 실패 제한
   - 착수 전 설계 보완(교차 리뷰 2026-11-14): `POST /api/users` 응답에 일회성 `recoveryCode` 필드, recover는 인증 필터 제외, 토큰 해시 교체와 이전 토큰 무효화를 한 트랜잭션, 실패 횟수는 복구 전용 세션 쿠키 기준 `recovery_attempt(session_id, failed_count, locked_until)`, 잠금 중 `429 RECOVERY_RATE_LIMITED`, design.md의 '선택' 표기 제거
-  - 화면: 시작 화면에 복구 코드 1회 표시와 '복구 코드로 이어 쓰기' 입력
+  - 화면: 토큰 발급 직후 모든 화면 위쪽에 복구 코드 1회 표시('적어 뒀어요'를 누르면 브라우저에서도 지움), 랜딩의 '복구 코드로 이어 쓰기' 링크 → `recover.html` 입력(랜딩에는 입력 칸을 두지 않는 원칙 유지), 내 이력서의 '복구 코드 새로 받기'
   - HTTP 테스트: 코드 1회 노출, 올바른 코드로 새 토큰·이전 토큰 401, 틀린 코드 401, 연속 5회 실패 차단
   - _요구사항: 14.1, 14.2, 14.3_
 

@@ -35,7 +35,7 @@ public class AnonTokenFilter extends OncePerRequestFilter {
             return true;
         }
         String method = request.getMethod();
-        if (path.equals("/api/users") && HttpMethod.POST.matches(method)) {
+        if ((path.equals("/api/users") || path.equals("/api/users/recover")) && HttpMethod.POST.matches(method)) {
             return true;
         }
         return path.equals("/api/demo") && HttpMethod.GET.matches(method);

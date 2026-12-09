@@ -131,3 +131,16 @@ button:active:not(:disabled), .btn:active { transform: translateY(1px); }
 }
 
 [hidden] { display: none !important; }
+/* 복구 코드 안내(요구사항 14) */
+.recovery-notice { max-width: 960px; margin: 12px auto 0; padding: 12px 14px; background: var(--white); border: 2px solid var(--purple); border-radius: 12px;
+  display: grid; gap: 10px; box-shadow: var(--shadow); }
+.recovery-notice p { margin: 4px 0 0; color: var(--muted); }
+.recovery-code { display: block; padding: 10px 12px; background: var(--ink); color: var(--white); border-radius: 8px; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 18px; letter-spacing: .08em; text-align: center; user-select: all; overflow-wrap: anywhere; }
+.recovery-actions { display: flex; gap: 8px; }
+@media (max-width: 984px) { .recovery-notice { margin-left: 12px; margin-right: 12px; } }
+@media (min-width: 720px) { .recovery-notice { grid-template-columns: 1fr auto auto; align-items: center; }
+  .recovery-notice > .muted { grid-column: 1 / -1; }
+  .recovery-actions button { width: auto; white-space: nowrap; } }
+main.narrow { max-width: 560px; }
+.code-input { font-family: ui-monospace, Menlo, Consolas, monospace !important; letter-spacing: .06em; text-transform: uppercase; }

@@ -2,6 +2,7 @@
 // 토큰은 localStorage에 두고 모든 /api 요청에 X-Anon-Token 헤더로 보낸다.
 const TOKEN_KEY = 'anonToken';
 const NICK_KEY = 'anonNickname';
+const RECOVERY_KEY = 'pendingRecoveryCode';
 
 export class ApiError extends Error {
   constructor(status, code, message, fields) {
@@ -28,6 +29,18 @@ export function saveIdentity(token, nickname) {
 export function clearIdentity() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(NICK_KEY);
+  localStorage.removeItem(RECOVERY_KEY);
+}
+
+// 복구 코드는 발급 응답에서만 온다. 사용자가 '적어 뒀어요'를 누를 때까지만 브라우저에 두고 그 뒤 지운다.
+export function getPendingRecoveryCode() {
+  return localStorage.getItem(RECOVERY_KEY);
+}
+
+export function setPendingRecoveryCode(code) {
+  if (code) localStorage.setItem(RECOVERY_KEY, code);
+  else localStorage.removeItem(RECOVERY_KEY);
+  document.dispatchEvent(new CustomEvent('recovery-code-changed'));
 }
 
 async function toError(res) {
@@ -82,7 +95,8 @@ export function ensureAnon() {
       const nickname = '익명' + String(1000 + (n[0] % 9000));
       const res = await api('/api/users', { method: 'POST', body: { nickname } });
       saveIdentity(res.token, res.nickname);
-      return res;
+      setPendingRecoveryCode(res.recoveryCode);
+      return { token: res.token, nickname: res.nickname };
     };
     const run = navigator.locks && navigator.locks.request
       ? navigator.locks.request('anon-token-issue', issue)

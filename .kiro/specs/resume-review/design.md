@@ -75,7 +75,7 @@ sequenceDiagram
 ### API
 | 구성 요소 | 책임 | 인터페이스 | 요구사항 |
 |---|---|---|---|
-| UserController | 닉네임 받고 토큰 발급(인증 불필요) | `POST /api/users` {nickname} → 201 {token, nickname} | 1.2, 1.4 |
+| UserController | 닉네임 받고 토큰 발급(인증 불필요) | `POST /api/users` {nickname} → 201 {token, nickname, recoveryCode}. `recoveryCode`는 이 응답에서만 한 번 나간다 | 1.2, 1.4, 14.1 |
 | UserController | 내 닉네임 확인 | `GET /api/users/me` | 1.5 |
 | MyResumeController | 이력서 + v1 초안, 미리보기 | `POST /api/my/resumes` multipart(title, targetRole, file) → 201 | 2.x, 3.x |
 | MyResumeController | 내 이력서 목록 | `GET /api/my/resumes` | 9.1 |
@@ -93,7 +93,8 @@ sequenceDiagram
 | DemoStatusController | 데모 활성 여부(항상 등록, 인증 불필요) | `GET /api/demo` → {enabled} | 12.2 |
 | DemoSeedController | 샘플 데이터(`demo` 프로필에서만 빈 등록) | `POST /api/demo/seed` → 201 | 12.3~12.5 |
 | Actuator | smoke | `GET /actuator/health` | 11.8 |
-| (미구현, 확장 작업 12) RecoveryController | 복구 코드 사용 | `POST /api/users/recover` {code} → {token} | 14.x |
+| UserController + RecoveryService | 복구 코드 사용(인증 불필요) | `POST /api/users/recover` {code} → 200 {token, nickname}. 틀리면 401 `INVALID_RECOVERY_CODE`, 잠금 중 429 `RECOVERY_RATE_LIMITED`. 복구 전용 세션 쿠키 `recovery_session`(HttpOnly, SameSite=Strict, Path=/api/users/recover) | 14.2, 14.3 |
+| UserController | 복구 코드 새로 받기(이전 코드 무효) | `POST /api/users/me/recovery-code` → 200 {recoveryCode} | 14.1 |
 
 ### 응답 DTO 분리
 - `ReviewTargetView`(평가자용): `versionId`, `versionNo`, `targetRole`, `pageCount`. 추출 텍스트·제목·resumeId·닉네임·가릴 단어·영역·다른 평가 필드가 아예 없다(11.2).
@@ -184,7 +185,8 @@ sequenceDiagram
 ## 익명 토큰과 접근 경계
 - 발급(1.2): `SecureRandom` 32바이트 → Base64url 토큰. DB에는 `SHA-256(token)` hex만. 원래 토큰은 발급 응답에 한 번만 나간다.
 - 전송: `localStorage` + `X-Anon-Token` 헤더. 쿠키를 쓰지 않아 CSRF 처리가 필요 없다. `<img>` 요청에는 헤더를 붙일 수 없으므로 화면은 `fetch`로 PNG를 받아 `URL.createObjectURL`로 표시한다.
-- `AnonTokenFilter`: `/api/**` 중 `POST /api/users`, `GET /api/demo`(선택 시 `POST /api/users/recover`)를 뺀 모든 요청에서 헤더 해시로 사용자를 찾는다. 없으면 401.
+- `AnonTokenFilter`: `/api/**` 중 `POST /api/users`, `GET /api/demo`, `POST /api/users/recover`를 뺀 모든 요청에서 헤더 해시로 사용자를 찾는다. 없으면 401.
+- 복구(14): 복구 코드는 헷갈리는 글자를 뺀 32글자에서 20자(100비트), `ABCDE-FGHJK-LMNPQ-RSTUV` 형식. 입력은 공백·`-`를 빼고 대문자로 바꿔 비교한다. DB에는 `SHA-256` hex만(`anon_user.recovery_hash`). 복구 성공 시 한 트랜잭션에서 `token_hash`를 새 값으로 바꿔 이전 토큰을 무효로 하고 실패 기록을 지운다. 실패 횟수는 `recovery_attempt(session_hash PK, failed_count, locked_until, updated_at)`에 세션 쿠키의 해시 기준으로 센다. 연속 5회 실패하면 10분 잠금(잠금 중에는 올바른 코드도 429). 쿠키를 지우면 횟수가 새로 시작하므로, 무차별 대입을 막는 것은 코드 길이(100비트)이고 이 제한은 같은 브라우저의 반복 시도를 늦추는 용도다. 쿠키는 이 경로에만 쓰이고 인증에는 쓰이지 않아 CSRF 처리는 여전히 필요 없다(복구 요청은 응답의 새 토큰을 읽어야 의미가 있고, 교차 출처에서는 읽을 수 없다).
 - 주인 경계(11.1): `/api/my/**`는 모두 `findByIdAndOwnerId(resumeId, me)`로 시작. 없으면 404. id는 UUID.
 - 평가자 경계(11.2, 11.5): `/api/review-queue`, `/api/versions/**`는 `ReviewTargetView`와 게시된 PNG만 반환. 초안은 없는 것으로 취급. 게시된 PNG는 토큰이 있는 누구나 받을 수 있다(평가자에게 공개하려고 만든 이미지이므로 허용).
 - 사용자 식별자(11.3): 응답 DTO에 `userId`, `tokenHash`, `reviewerId` 필드를 두지 않는다.
@@ -200,7 +202,7 @@ sequenceDiagram
 | id | UUID | PK |
 | nickname | varchar(20) | not null, trim 후 2~20자 |
 | token_hash | char(64) | not null, unique |
-| recovery_hash | char(64) | null, 선택 작업(요구사항 14) |
+| recovery_hash | char(64) | null 허용(샘플·이전 사용자), unique. 복구 코드의 SHA-256(요구사항 14) |
 | sample | boolean | not null, 기본 false |
 | created_at | timestamp | not null |
 

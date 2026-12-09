@@ -14,5 +14,7 @@ module.exports = defineConfig({
     baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:18093',
     viewport: { width: 1280, height: 1000 },
     locale: 'ko-KR',
+    // Docker 없이 돌릴 때(e2e/run-local.sh) 미리 설치된 Chromium 경로를 받는다.
+    launchOptions: process.env.PW_EXECUTABLE ? { executablePath: process.env.PW_EXECUTABLE } : {},
   },
 });

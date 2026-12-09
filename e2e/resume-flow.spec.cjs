@@ -196,3 +196,55 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await owner.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
   await expect(owner.locator('.my-page .my-pin')).toHaveCount(2);
 });
+
+test('복구 코드: 한 번 보여 주고, 다른 브라우저에서 이어 쓰면 예전 브라우저는 끊긴다(요구사항 14)', async ({ browser }) => {
+  const first = await (await browser.newContext()).newPage();
+  await start(first, '평가받기');
+  const notice = first.locator('#recovery-notice');
+  await expect(notice).toBeVisible();
+  const code = (await first.locator('#recovery-code').textContent()).trim();
+  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/);
+
+  await first.locator('#title').fill('복구 확인용 이력서');
+  await first.locator('#targetRole').fill('백엔드 개발자');
+  await first.locator('#file').setInputFiles(path.join(DEMO, 'owner-v1.pdf'));
+  await first.locator('#upload-btn').click();
+  await expect(first.locator('#preview-card')).toBeVisible();
+
+  // '적어 뒀어요'를 누르면 사라지고, 새로 고쳐도 다시 나오지 않는다.
+  await first.locator('#recovery-ack').click();
+  await expect(notice).toHaveCount(0);
+  await first.goto('/my.html');
+  await expect(first.locator('#resume-list')).toContainText('복구 확인용 이력서');
+  await expect(first.locator('#recovery-notice')).toHaveCount(0);
+  expect(await first.evaluate(() => JSON.stringify(localStorage))).not.toContain(code);
+
+  // 다른 브라우저: 틀린 코드는 거부, 올바른 코드(소문자·공백)는 통과.
+  const second = await (await browser.newContext()).newPage();
+  await second.goto('/');
+  await second.locator('#recover-link').click();
+  await expect(second).toHaveURL(/recover\.html/);
+  await second.locator('#recover-code').fill('AAAAA-AAAAA-AAAAA-AAAAA');
+  await second.locator('#recover-btn').click();
+  await expect(second.locator('#recover-msg')).toContainText('복구 코드가 올바르지 않습니다');
+  await second.locator('#recover-code').fill(code.toLowerCase().replace(/-/g, ' '));
+  await second.locator('#recover-btn').click();
+  await expect(second).toHaveURL(/my\.html/);
+  await expect(second.locator('#resume-list')).toContainText('복구 확인용 이력서');
+  await shot(second, '07-recovered-in-second-browser');
+
+  // 예전 브라우저의 토큰은 무효가 되어 빈 상태로 돌아간다.
+  await first.reload();
+  await expect(first.locator('#resume-list')).not.toContainText('복구 확인용 이력서');
+
+  // 새로 받기: 새 코드가 뜨고 예전 코드는 더는 쓸 수 없다.
+  await second.locator('#reissue-btn').click();
+  await expect(second.locator('#recovery-notice')).toBeVisible();
+  const fresh = (await second.locator('#recovery-code').textContent()).trim();
+  expect(fresh).not.toBe(code);
+  const third = await (await browser.newContext()).newPage();
+  await third.goto('/recover.html');
+  await third.locator('#recover-code').fill(code);
+  await third.locator('#recover-btn').click();
+  await expect(third.locator('#recover-msg')).toContainText('복구 코드가 올바르지 않습니다');
+});

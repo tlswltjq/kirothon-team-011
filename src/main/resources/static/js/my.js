@@ -1,6 +1,6 @@
 // 내 이력서가 받은 평가 화면. 계약: design.md "요청·응답 JSON 계약".
 import { api, el, errorText, getToken, loadPageImage } from './api.js';
-import { renderNav } from './nav.js';
+import { renderNav, reissueRecoveryCode } from './nav.js';
 
 // 평가자별 고정 팔레트 8색(라벨 순환).
 // 흰 글자 대비 4.5:1 이상인 색만 쓴다. 첫 색은 서비스 보라(--purple)와 같다.
@@ -386,3 +386,20 @@ function init() {
 }
 
 init();
+
+// 복구 코드 새로 받기(요구사항 14): 토큰이 있을 때만 보인다.
+if (getToken()) show('account-section', true);
+$('reissue-btn').addEventListener('click', async () => {
+  const btn = $('reissue-btn');
+  btn.disabled = true;
+  $('reissue-msg').textContent = '';
+  try {
+    await reissueRecoveryCode();
+    $('reissue-msg').textContent = '화면 위쪽에 새 복구 코드를 보여 드렸어요. 적어 둔 뒤 \'적어 뒀어요\'를 눌러 주세요.';
+    document.getElementById('recovery-notice')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    $('reissue-msg').textContent = errorText(e);
+  } finally {
+    btn.disabled = false;
+  }
+});

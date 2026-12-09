@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>복구 코드로 이어 쓰기 - 이게 다 너 잘되라고 하는 소리야</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="narrow">
+    <h1>복구 코드로 이어 쓰기</h1>
+    <section class="card">
+      <p>다른 브라우저나 기기에서 쓰던 이력서가 있으면, 그때 받은 복구 코드를 넣어 이어서 쓸 수 있어요.</p>
+      <ul class="plain muted">
+        <li>이어 쓰기를 하면 예전 브라우저의 접속은 끊겨요.</li>
+        <li>복구 코드는 처음 시작할 때 한 번 보여 드린 20자 코드예요. 잃어버렸다면 예전 브라우저의 '내 이력서'에서 새로 받을 수 있어요.</li>
+      </ul>
+      <p id="recover-warn" class="msg warn hidden">이 브라우저에서 이미 쓰던 익명 계정이 있어요. 이어 쓰기를 하면 이 브라우저는 복구 코드의 계정으로 바뀌어요. 지금 계정을 계속 쓰려면 그 계정의 복구 코드를 먼저 적어 두세요.</p>
+      <form id="recover-form" novalidate>
+        <label for="recover-code">복구 코드</label>
+        <input type="text" id="recover-code" name="code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK-LMNPQ-RSTUV" maxlength="40" aria-describedby="recover-msg">
+        <p><button type="submit" id="recover-btn">이어 쓰기</button></p>
+      </form>
+      <div id="recover-msg" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="/js/recover.js"></script>
+</body>
+</html>

@@ -47,6 +47,7 @@
 | 페이지를 PNG(150DPI)로 렌더링하고 검은 박스 칠하기, 픽셀 검증 | 문제 2: 디자인은 그대로, 텍스트 복사로도 개인정보가 새지 않음 | `src/main/java/dev/kirothon/resume/pdf/PageRenderer.java` |
 | 마스킹 미리보기 확인 후에만 게시, 게시하면 원본 PDF 삭제 | 문제 1: 공개 전에 직접 확인, 원본 유출 위험 축소 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`, `MyResumeController.java` |
 | 회원가입 없는 익명 토큰 | 문제 1: 이름을 드러내지 않고 참여 | `src/main/java/dev/kirothon/resume/security/AnonTokenFilter.java`, `user/UserController.java` |
+| 복구 코드로 다른 브라우저에서 이어 쓰기(코드는 한 번만 표시, 서버에는 해시만, 이전 토큰 무효화, 연속 5회 실패 시 10분 잠금) | 문제 3: 가입이 없어도 브라우저를 바꾸거나 기록을 지운 뒤 버전별 평가 이력을 잃지 않음 | `src/main/java/dev/kirothon/resume/user/RecoveryService.java`, `src/main/resources/static/js/recover.js` |
 | 무작위 평가 대상과 첨삭 핀(페이지 위 클릭 위치) + 총평·총점(1~5) | 문제 1: 지인 밖의 모르는 평가자에게 받는 평가(평가자 풀 규모는 미검증), 위치를 짚는 구체적 피드백 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`, `ReviewController.java`, `src/main/resources/static/js/review.js` |
 | 버전별 평가 모아 보기: 핀 오버레이, 총평·총점 목록, 평균 총점 | 문제 3: 흩어진 피드백을 버전에 붙여 비교 | `src/main/java/dev/kirothon/resume/review/OwnerReviewController.java`, `src/main/resources/static/js/my.js` |
 
@@ -112,7 +113,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 150개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 158개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 
