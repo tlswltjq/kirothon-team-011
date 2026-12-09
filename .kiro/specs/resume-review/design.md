@@ -106,6 +106,7 @@ sequenceDiagram
 | my.js / review.js | 평가 부탁 링크 | 버전 요약의 `versionId`로 `/review.html?resume={versionId}` 링크를 만든다. 평가 화면은 첫 로드에서만 이 값을 `GET /api/review-queue/next?resume=`에 넘기고 주소에서 지운다. 서버는 후보일 때만 그 버전을 준다(26과 같은 경로) | 34.x |
 | ReviewController | 개인정보 보임 알림 | `POST /api/versions/{versionId}/privacy-flag` {page?} → 204. `PrivacyFlagLimiter`(사용자별 시간당 상한, 메모리) 뒤 `ReviewService.flagPrivacy`가 조건부 UPDATE 한 번으로 `privacy_flagged_at`·`privacy_flag_page`·`paused_at`을 기록(처음 한 번만). 주인의 다시 받기가 `privacy_ack_at`을 찍는다. 버전 요약에 `privacyFlagged`, `privacyFlagPage` | 35.x |
 | ReviewService | 평가 글의 연락처·링크 거르기 | `submit` 검증에서 `MaskRegionFinder.containsDirectContact`(이메일·전화 정규식 재사용, http·www 링크)로 총평과 핀 코멘트를 본다 | 36.x |
+| MyResumeController / ReviewService | 평가자에게 남길 말 | `PUT /api/my/resumes/{id}`의 선택 필드 `reviewFocus`(null: 그대로, 빈 값: 지움). `resume.review_focus`(100자). `GET /api/review-queue/next` 응답과 주인 상세에 `reviewFocus` | 37.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |
 | MaskRegionFinder | 주민번호·생년월일 자동 가림 | `RegionType.IDNUM` 정규식(전화보다 먼저 검사). `mask_region.type`은 `RegionTypeConverter`로 저장하는 평범한 문자열 열(값 목록 제약 없음). 예전에 생긴 값 목록 CHECK 제약은 `SchemaFixups`가 기동 때 제거 | 28.x |
 | MaskRegionFinder | 주소 자동 가림 | `RegionType.ADDRESS`: 표지+쌍점부터 줄 끝까지. 이메일·홈페이지 주소 등은 부정 후방 탐색으로 제외 | 29.x |

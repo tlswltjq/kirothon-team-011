@@ -61,6 +61,7 @@
 | 평가 부탁 링크: 주인이 버전마다 평가 화면으로 바로 가는 주소를 복사해 아는 사람에게 부탁 | 문제 2: 평가자가 적은 초기에 첫 평가를 받기 어려움 | `src/main/resources/static/js/my.js`(`data-ask`), `src/main/resources/static/js/review.js`(`linkedVersion`) |
 | 개인정보 보임 알림: 평가자가 가려지지 않은 정보를 보면 쪽 번호만 알리고, 그 버전은 즉시 평가 대상에서 빠짐 | 문제 1: 자동 마스킹이 놓친 정보가 계속 퍼지는 것을 막음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`flagPrivacy`), `src/main/resources/static/js/review.js` |
 | 평가 글의 연락처·링크 거르기: 총평·핀 코멘트의 이메일·전화번호·링크를 거부 | 문제 2: 익명 평가가 연락 유도·홍보 통로가 되는 것을 막음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`submit`), `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`containsDirectContact`) |
+| 평가자에게 남길 말: 주인이 특히 봐 주었으면 하는 점을 한 줄로 적어 평가 화면에 보여 줌 | 문제 2: 평가가 주인이 궁금한 곳을 비켜 가는 것을 줄임 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`updateMeta`), `src/main/resources/static/js/review.js` |
 | 도움이 됐어요: 주인이 고마운 평가에 표시하면 그 평가자만 알게 됨 | 문제 2: 평가자에게 돌아가는 보상이 없음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`thankReview`), `src/main/resources/static/js/given.js` |
 | 주민등록번호·생년월일 자동 가림: 주민번호 형식과 '생년월일' 표지가 붙은 날짜를 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`IDNUM`) |
 | 주소 자동 가림: '주소:' 표지가 붙은 줄을 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`ADDRESS`) |
@@ -145,7 +146,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 274개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 275개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

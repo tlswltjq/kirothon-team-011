@@ -104,7 +104,7 @@ public class ReviewService {
     private ReviewTargetView target(UUID chosen) {
         ResumeVersion v = versions.findById(chosen).orElseThrow(ApiException::notFound);
         Resume r = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
-        return new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount());
+        return new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount(), r.getReviewFocus());
     }
 
     public String queueMode() {

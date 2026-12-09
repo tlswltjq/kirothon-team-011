@@ -40,6 +40,18 @@ public class Resume {
         this.createdAt = Instant.now();
     }
 
+    /** 주인이 평가자에게 남기는 한 줄 요청(요구사항 37). 평가자에게 글자 그대로 보인다. 없으면 null. */
+    @Column(name = "review_focus", length = 100)
+    private String reviewFocus;
+
+    public String getReviewFocus() {
+        return reviewFocus;
+    }
+
+    public void setReviewFocus(String reviewFocus) {
+        this.reviewFocus = reviewFocus == null || reviewFocus.isEmpty() ? null : reviewFocus;
+    }
+
     /** 제목과 지원 직무를 고친다(요구사항 33). 값 검증은 서비스가 한다. */
     public void rename(String title, String targetRole) {
         this.title = title;

@@ -210,7 +210,7 @@ public class ResumeService {
                             v.isPrivacyFlagOpen(), v.isPrivacyFlagOpen() ? v.getPrivacyFlagPage() : null);
                 })
                 .toList();
-        return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);
+        return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), r.getReviewFocus(), list);
     }
 
     /**
@@ -247,13 +247,37 @@ public class ResumeService {
 
     /** 제목과 지원 직무를 고친다(요구사항 33). 업로드 때와 같은 검증을 거친다. */
     public void updateMeta(UUID ownerId, UUID resumeId, String title, String targetRole) {
+        updateMeta(ownerId, resumeId, title, targetRole, null);
+    }
+
+    /**
+     * reviewFocus(요구사항 37): null이면 그대로 두고, 빈 값이면 지운다. 평가자에게 보이는 글이라 지원 직무처럼
+     * 연락처·주민번호 모양과 줄바꿈을 받지 않는다.
+     */
+    public void updateMeta(UUID ownerId, UUID resumeId, String title, String targetRole, String reviewFocus) {
         String t = title == null ? "" : title.strip();
         String role = targetRole == null ? "" : targetRole.strip();
         checkMeta(t, role);
+        String focus = reviewFocus == null ? null : reviewFocus.strip();
+        if (focus != null) {
+            if (focus.length() > 100) {
+                throw ApiException.validation("reviewFocus", "평가자에게 남길 말은 100자까지 쓸 수 있습니다.");
+            }
+            if (focus.chars().anyMatch(Character::isISOControl)) {
+                throw ApiException.validation("reviewFocus", "평가자에게 남길 말은 한 줄로 써 주세요.");
+            }
+            if (finder.containsContactPattern(focus)) {
+                throw ApiException.validation("reviewFocus",
+                        "평가자에게 남길 말에는 이메일·전화번호·URL·주민등록번호·생년월일을 쓸 수 없습니다.");
+            }
+        }
         tx.executeWithoutResult(status -> {
             owned(ownerId, resumeId);
             Resume r = resumes.findByIdForUpdate(resumeId).orElseThrow(ApiException::notFound);
             r.rename(t, role);
+            if (focus != null) {
+                r.setReviewFocus(focus);
+            }
             resumes.save(r);
         });
     }

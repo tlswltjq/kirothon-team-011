@@ -198,7 +198,7 @@ class ReviewApiTest {
         assertThat((Object) JsonPath.read(body, "$.targetRole")).isEqualTo("백엔드 개발자");
         assertThat((Object) JsonPath.read(body, "$.pageCount")).isEqualTo(1);
         assertThat(JsonPath.<java.util.Map<String, Object>>read(body, "$").keySet())
-                .containsExactlyInAnyOrder("versionId", "versionNo", "targetRole", "pageCount");
+                .containsExactlyInAnyOrder("versionId", "versionNo", "targetRole", "pageCount", "reviewFocus");
 
         // c는 초안만 있으므로 후보 둘, 고정 인덱스로 선택 확인
         picker.index = 0;
@@ -1083,6 +1083,42 @@ class ReviewApiTest {
                 "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요.",
                 "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"2020.03-2021.05 기간에 한 일을 3개로 줄이세요\"}]"));
         assertThat(fine.getResponse().getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    void req37_ownerNoteToReviewersIsShownWithTheTargetAndValidated() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "focus");
+        String url = "/api/my/resumes/" + p.resumeId();
+        String detail = mvc.perform(get(url).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        String title = JsonPath.read(detail, "$.title");
+        String role = JsonPath.read(detail, "$.targetRole");
+        assertThat((Object) JsonPath.read(detail, "$.reviewFocus")).isNull();
+        java.util.function.Function<String, String> body = focus -> "{\"title\":\"" + title + "\",\"targetRole\":\""
+                + role + "\"" + (focus == null ? "" : ",\"reviewFocus\":\"" + focus + "\"") + "}";
+
+        for (String bad : new String[] {"가".repeat(101), "연락은 me@example.com", "010-1234-5678 로 알려 주세요",
+            "https://example.com 참고", "첫 줄\\n둘째 줄"}) {
+            mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply(bad)))
+                    .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(400));
+        }
+        mvc.perform(put(url).header("X-Anon-Token", rater).contentType(MediaType.APPLICATION_JSON)
+                .content(body.apply("남의 것"))).andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(404));
+
+        mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON)
+                .content(body.apply("  경력 기술이 읽기 쉬운지 봐 주세요 "))).andExpect(result ->
+                assertThat(result.getResponse().getStatus()).isEqualTo(204));
+        String next = mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", rater)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(next, "$.reviewFocus")).isEqualTo("경력 기술이 읽기 쉬운지 봐 주세요");
+        // 값을 보내지 않으면 그대로 두고, 빈 값을 보내면 지운다.
+        mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply(null)));
+        assertThat((String) JsonPath.read(mvc.perform(get(url).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString(), "$.reviewFocus")).isEqualTo("경력 기술이 읽기 쉬운지 봐 주세요");
+        mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply("")));
+        assertThat((Object) JsonPath.read(mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", rater)).andReturn()
+                .getResponse().getContentAsString(), "$.reviewFocus")).isNull();
     }
 
     private int pause(String token, String url, String json) throws Exception {

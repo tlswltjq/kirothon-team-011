@@ -151,7 +151,8 @@ public class MyResumeController {
                                            @PathVariable UUID resumeId,
                                            @RequestBody ResumeViews.MetaRequest request) {
         service.updateMeta(user.getId(), resumeId, request == null ? null : request.title(),
-                request == null ? null : request.targetRole());
+                request == null ? null : request.targetRole(),
+                request == null ? null : request.reviewFocus());
         return ResponseEntity.noContent().build();
     }
 }

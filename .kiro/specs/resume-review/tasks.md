@@ -178,6 +178,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 37. 확장 24: 평가 글의 연락처·링크 거르기 (2026-12-09 구현)
   - `MaskRegionFinder.containsDirectContact`, `ReviewService.submit` 검증, 평가 안내 문구
   - _요구사항: 36.1~36.2_
+- [x] 38. 확장 25: 평가자에게 남길 말 (2026-12-09 구현)
+  - `Resume.reviewFocus`, `ResumeService.updateMeta`, 내 이력서의 입력 칸, 평가 화면의 표시
+  - _요구사항: 37.1~37.4_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

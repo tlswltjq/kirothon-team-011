@@ -227,12 +227,18 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
 
   // ---- 평가 부탁 링크: 새 사람이 링크로 들어오면 그 버전(v2)을 바로 받는다(요구사항 34) ----
   await owner.locator('#resume-list li button').first().click();
+  // ---- 평가자에게 남길 말: 주인이 적으면 평가 화면에 보인다(요구사항 37) ----
+  await owner.locator('#meta-edit summary').click();
+  await owner.locator('#meta-focus').fill('경력 기술이 읽기 쉬운지 봐 주세요');
+  await owner.locator('#meta-save').click();
+  await expect(owner.locator('#meta-msg')).toContainText('저장했어요');
   const askLink = await owner.locator('button[data-ask="2"]').getAttribute('data-link');
   expect(askLink).toMatch(/\/review\.html\?resume=[0-9a-f-]{36}$/);
   const friend = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
   await friend.goto(askLink);
   await expect(friend.locator('#review-area')).toBeVisible();
   await expect(friend.locator('#target-version')).toContainText('v2');
+  await expect(friend.locator('#target-focus')).toHaveText('주인이 남긴 말: 경력 기술이 읽기 쉬운지 봐 주세요');
   await expect(friend).toHaveURL(/review\.html$/);
   // ---- 개인정보 알림: 알리면 그 버전이 멈추고, 주인은 안내를 보고 다시 받는다(요구사항 35) ----
   await friend.locator('#flag-box summary').click();

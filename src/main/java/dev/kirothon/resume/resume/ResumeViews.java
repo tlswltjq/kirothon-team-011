@@ -43,13 +43,14 @@ public final class ResumeViews {
                                  boolean privacyFlagged, Integer privacyFlagPage) {
     }
 
-    public record MetaRequest(String title, String targetRole) {
+    public record MetaRequest(String title, String targetRole, String reviewFocus) {
     }
 
     public record PauseRequest(Boolean paused) {
     }
 
-    public record ResumeDetail(UUID resumeId, String title, String targetRole, List<VersionSummary> versions) {
+    public record ResumeDetail(UUID resumeId, String title, String targetRole, String reviewFocus,
+                               List<VersionSummary> versions) {
     }
 
     /** 변경 비교(요구사항 10). type은 KEPT·REMOVED·ADDED. 주인 전용. */

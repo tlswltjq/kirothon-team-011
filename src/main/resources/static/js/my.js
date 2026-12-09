@@ -234,6 +234,7 @@ async function openResume(resumeId, autoOpen) {
     $('versions-meta').textContent = `지원 직무: ${r.targetRole || '-'}`;
     $('meta-title').value = r.title;
     $('meta-role').value = r.targetRole || '';
+    $('meta-focus').value = r.reviewFocus || '';
     $('meta-msg').textContent = '';
     const link = $('new-version-link');
     link.href = `upload.html?resumeId=${encodeURIComponent(resumeId)}`;
@@ -723,14 +724,14 @@ $('meta-form').addEventListener('submit', async (ev) => {
   try {
     await api(`/api/my/resumes/${encodeURIComponent(resumeId)}`, {
       method: 'PUT',
-      body: { title: $('meta-title').value, targetRole: $('meta-role').value },
+      body: { title: $('meta-title').value, targetRole: $('meta-role').value, reviewFocus: $('meta-focus').value },
     });
     await openResume(resumeId, false);
     await refreshListRows();
     $('meta-msg').textContent = '저장했어요.';
   } catch (e) {
     const f = (e && e.fields) || {};
-    $('meta-msg').textContent = f.title || f.targetRole || `저장하지 못했어요. ${errorText(e)}`;
+    $('meta-msg').textContent = f.title || f.targetRole || f.reviewFocus || `저장하지 못했어요. ${errorText(e)}`;
   } finally {
     btn.disabled = false;
   }

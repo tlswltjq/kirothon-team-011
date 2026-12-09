@@ -203,6 +203,9 @@ async function loadNext(skip, opts = {}) {
     status('');
     $('target-role').textContent = `지원 직무: ${target.targetRole}`;
     $('target-version').textContent = `· v${target.versionNo} · ${target.pageCount}쪽`;
+    // 주인이 평가자에게 남긴 말(요구사항 37).
+    $('target-focus').textContent = target.reviewFocus ? `주인이 남긴 말: ${target.reviewFocus}` : '';
+    $('target-focus').classList.toggle('hidden', !target.reviewFocus);
     $('review-area').classList.remove('hidden');
     // 개인정보 알림(요구사항 35): 쪽 선택지를 이 이력서의 쪽수로 다시 만든다.
     $('flag-box').open = false;
