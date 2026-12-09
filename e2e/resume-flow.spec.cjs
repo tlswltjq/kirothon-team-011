@@ -128,7 +128,7 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await shot(rater, '03-rater-pins-before-submit');
   // 좋은 평가 쓰는 법 안내를 펼친 상태로도 점검한다(요구사항 32).
   await rater.locator('#review-guide summary').click();
-  await expect(rater.locator('#review-guide li')).toHaveCount(5);
+  await expect(rater.locator('#review-guide li')).toHaveCount(6);
   await axeCheck(rater, '평가하기(핀 2개 작성 중)');
 
   // 쓰던 평가 임시 저장: 새로 고쳐도 같은 이력서에 핀·총평·총점이 돌아온다(요구사항 26).
