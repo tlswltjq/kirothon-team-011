@@ -260,7 +260,10 @@ public class ReviewService {
     public List<OwnerReviewView> ownerReviews(UUID ownerId, UUID resumeId, int no) {
         Resume r = resumes.findByIdAndOwnerId(resumeId, ownerId).orElseThrow(ApiException::notFound);
         ResumeVersion v = versions.findByResumeIdAndVersionNo(r.getId(), no).orElseThrow(ApiException::notFound);
+        // 목록을 연 시각을 남긴다(요구사항 23). 읽기 전에 잰 시각이라, 읽는 사이 들어온 평가는 계속 '새 평가'다.
+        java.time.Instant seenAt = java.time.Instant.now();
         List<Review> ordered = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
+        versions.markReviewsSeen(v.getId(), seenAt);
         if (ordered.isEmpty()) {
             return List.of();
         }
@@ -335,5 +338,14 @@ public class ReviewService {
             int[] c = counts.getOrDefault(rv.getId(), new int[2]);
             return new ReviewViews.GivenReview(rv.getCreatedAt(), rv.getTotalScore(), rv.getSummary(), c[0], c[1]);
         }).toList();
+    }
+
+    /** 내 이력서들에 새로 온 평가 수(요구사항 23). 상단 메뉴 표시용. */
+    public int newReviewCount(UUID ownerId) {
+        int n = 0;
+        for (Object[] row : reviews.newCountsByOwner(ownerId)) {
+            n += ((Number) row[2]).intValue();
+        }
+        return n;
     }
 }

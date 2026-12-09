@@ -13,6 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     boolean existsByVersionIdAndReviewerId(UUID versionId, UUID reviewerId);
 
+    /** [resumeId, versionNo, 새 평가 수] 주인이 목록을 마지막으로 연 뒤에 온, 숨기지 않은 평가(요구사항 23). */
+    @Query("select v.resumeId, v.versionNo, count(rv) from Review rv, ResumeVersion v, Resume r "
+            + "where rv.versionId = v.id and v.resumeId = r.id and r.ownerId = :owner and rv.hiddenAt is null "
+            + "and (v.reviewsSeenAt is null or rv.createdAt > v.reviewsSeenAt) group by v.resumeId, v.versionNo")
+    List<Object[]> newCountsByOwner(@Param("owner") UUID owner);
+
     long countByReviewerIdAndCreatedAtAfter(UUID reviewerId, java.time.Instant after);
 
     /** 내가 남긴 평가 최신 50개(요구사항 20). */

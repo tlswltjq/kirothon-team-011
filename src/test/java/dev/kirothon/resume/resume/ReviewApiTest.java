@@ -812,4 +812,47 @@ class ReviewApiTest {
                 .getContentAsString()).isEqualTo("[]");
         assertThat(mvc.perform(get("/api/my/reviews")).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
+
+    // ---------- 23: 새 평가 알림 ----------
+
+    @Test
+    void req23_newReviewCountDropsWhenOwnerOpensTheListAndIgnoresHidden() throws Exception {
+        String owner = token();
+        String r1 = token();
+        String r2 = token();
+        Pub p = publishedResume(owner, "fresh");
+        String base = "/api/my/resumes/" + p.resumeId();
+        assertThat(newCount(owner)).isZero();
+        review(r1, p, 4);
+        assertThat(newCount(owner)).isEqualTo(1);
+        assertThat(newCount(r1)).isZero();
+        String list = mvc.perform(get("/api/my/resumes").header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat((Integer) JsonPath.read(list, "$[0].newReviewCount")).isEqualTo(1);
+        String detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].newReviewCount")).isEqualTo(1);
+
+        // 평가 목록을 열면 본 것으로 친다.
+        mvc.perform(get(base + "/versions/1/reviews").header("X-Anon-Token", owner));
+        assertThat(newCount(owner)).isZero();
+        detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].newReviewCount")).isZero();
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].reviewCount")).isEqualTo(1);
+
+        // 그 뒤에 온 평가만 새 평가다. 숨기면 세지 않는다.
+        review(r2, p, 2);
+        assertThat(newCount(owner)).isEqualTo(1);
+        mvc.perform(put(base + "/versions/1/reviews/2/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"));
+        assertThat(newCount(owner)).isZero();
+        assertThat(mvc.perform(get("/api/my/new-review-count")).andReturn().getResponse().getStatus())
+                .isEqualTo(401);
+    }
+
+    private int newCount(String token) throws Exception {
+        return JsonPath.read(mvc.perform(get("/api/my/new-review-count").header("X-Anon-Token", token)).andReturn()
+                .getResponse().getContentAsString(), "$.count");
+    }
 }

@@ -34,11 +34,11 @@ public final class ResumeViews {
     }
 
     public record ResumeSummary(UUID resumeId, String title, String targetRole, int latestVersionNo,
-                                int reviewCount) {
+                                int reviewCount, int newReviewCount) {
     }
 
     public record VersionSummary(int versionNo, String status, Instant publishedAt, int pageCount,
-                                 int reviewCount, Double averageScore) {
+                                 int reviewCount, Double averageScore, int newReviewCount) {
     }
 
     public record ResumeDetail(UUID resumeId, String title, String targetRole, List<VersionSummary> versions) {

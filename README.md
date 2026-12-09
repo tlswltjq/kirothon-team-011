@@ -54,6 +54,7 @@
 | 핀 반영 체크: 받은 핀마다 '반영했어요'를 표시하고 '핀 N개 중 M개 반영'을 봄(나만 보임) | 문제 3: 어떤 피드백을 반영해 다음 버전을 만들었는지 기록 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`resolvePin`), `src/main/resources/static/js/my.js` |
 | 평가 숨기기: 도움이 안 되거나 악의적인 평가를 숨겨 평균·핀 화면에서 뺌(지우지 않고 되돌릴 수 있음) | 문제 2: 익명 평가의 부작용(악성 평가)에 주인이 대응 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`hideReview`), `src/main/resources/static/js/my.js` |
 | 내가 남긴 평가: 평가자가 자기 평가와 '핀 N개 중 M개 반영'을 봄(누구 이력서인지는 모름) | 문제 2: 평가자에게 돌아가는 보상이 없어 평가가 모이지 않음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`givenReviews`), `src/main/resources/static/given.html` |
+| 새 평가 알림: 지난번에 본 뒤로 온 평가 수를 상단 메뉴와 목록에 표시 | 문제 3: 평가가 왔는지 확인하러 매번 들어가 봐야 함 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`newReviewCount`), `src/main/resources/static/js/nav.js` |
 | 평가 내려받기: 버전의 총평·핀을 체크리스트 Markdown 파일로 저장(이력서 Git 저장소의 notes/에 버전과 함께 보관) | 문제 3: 메모 파일로 흩어지던 피드백을 버전 이름이 붙은 파일 하나로 | `src/main/resources/static/js/my.js`(`buildMarkdown`) |
 | 이력서 삭제·내 데이터 모두 지우기(버전·가린 이미지·받은 평가·계정을 서버에서 삭제) | 문제 1: 올린 뒤에도 언제든 거둘 수 있어야 부담 없이 올림 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`deleteResume`, `deleteAccount`) |
 | 버전별 평가 모아 보기: 핀 오버레이, 총평·총점 목록, 평균 총점 | 문제 3: 흩어진 피드백을 버전에 붙여 비교 | `src/main/java/dev/kirothon/resume/review/OwnerReviewController.java`, `src/main/resources/static/js/my.js` |
@@ -120,7 +121,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 199개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 200개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

@@ -188,22 +188,33 @@ public class ResumeService {
 
     public List<ResumeSummary> list(UUID ownerId) {
         List<ResumeSummary> out = new ArrayList<>();
+        java.util.Map<UUID, Integer> fresh = new java.util.HashMap<>();
+        for (Object[] row : reviews.newCountsByOwner(ownerId)) {
+            fresh.merge((UUID) row[0], ((Number) row[2]).intValue(), Integer::sum);
+        }
         for (Resume r : resumes.findByOwnerIdOrderByCreatedAtDesc(ownerId)) {
             ResumeVersion last = lastVersion(r.getId());
             out.add(new ResumeSummary(r.getId(), r.getTitle(), r.getTargetRole(),
-                    last == null ? 0 : last.getVersionNo(), (int) reviews.countByResume(r.getId())));
+                    last == null ? 0 : last.getVersionNo(), (int) reviews.countByResume(r.getId()),
+                    fresh.getOrDefault(r.getId(), 0)));
         }
         return out;
     }
 
     public ResumeDetail detail(UUID ownerId, UUID resumeId) {
         Resume r = owned(ownerId, resumeId);
+        java.util.Map<Integer, Integer> fresh = new java.util.HashMap<>();
+        for (Object[] row : reviews.newCountsByOwner(ownerId)) {
+            if (r.getId().equals(row[0])) {
+                fresh.put(((Number) row[1]).intValue(), ((Number) row[2]).intValue());
+            }
+        }
         List<VersionSummary> list = versions.findByResumeIdOrderByVersionNoAsc(r.getId()).stream()
                 .map(v -> {
                     BigDecimal avg = reviews.averageScore(v.getId());
                     return new VersionSummary(v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
                             v.getPageCount(), (int) reviews.countByVersion(v.getId()),
-                            avg == null ? null : avg.doubleValue());
+                            avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0));
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);

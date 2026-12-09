@@ -1,6 +1,6 @@
 // 내 이력서가 받은 평가 화면. 계약: design.md "요청·응답 JSON 계약".
 import { api, el, errorText, getToken, loadPageImage, clearIdentity } from './api.js';
-import { renderNav, reissueRecoveryCode } from './nav.js';
+import { refreshNewReviews, renderNav, reissueRecoveryCode } from './nav.js';
 
 // 평가자별 고정 팔레트 8색(라벨 순환).
 // 흰 글자 대비 4.5:1 이상인 색만 쓴다. 첫 색은 서비스 보라(--purple)와 같다.
@@ -95,8 +95,9 @@ async function loadList() {
         el('strong', { text: r.title }),
         el('span', { text: `지원 직무: ${r.targetRole || '-'}` }),
         el('span', { text: `최신 v${r.latestVersionNo}` }),
-        el('span', { text: `평가 ${r.reviewCount}개` }),
-        btn);
+        el('span', { text: `평가 ${r.reviewCount}개` }));
+      if (r.newReviewCount > 0) li.appendChild(el('span', { text: `새 평가 ${r.newReviewCount}개`, cls: 'my-badge my-new' }));
+      li.appendChild(btn);
       ul.appendChild(li);
     }
     const wanted = new URLSearchParams(window.location.search).get('resumeId');
@@ -230,6 +231,7 @@ async function openResume(resumeId, autoOpen) {
         el('span', { text: published ? `게시 ${fmtTime(v.publishedAt)}` : '게시 전' }),
         el('span', { text: published ? fmtScore(v.averageScore) : '-' }),
         el('span', { text: `평가 ${v.reviewCount}개` }));
+      if (v.newReviewCount > 0) li.appendChild(el('span', { text: `새 평가 ${v.newReviewCount}개`, cls: 'my-badge my-new' }));
       if (published) {
         const btn = el('button', { text: '평가 보기', attrs: { type: 'button' } });
         btn.addEventListener('click', () => openVersion(resumeId, v));
@@ -307,6 +309,10 @@ async function openVersion(resumeId, v) {
     if (seq !== state.seq) return;
     setStatus('');
     state.reviews = reviews;
+    // 목록을 열었으니 이 버전의 '새 평가' 표시를 걷고 상단 메뉴 숫자를 다시 센다(요구사항 23).
+    const row = document.querySelector(`#version-list li[data-no="${v.versionNo}"] .my-new`);
+    if (row) row.remove();
+    refreshNewReviews();
     state.version = v;
     state.wraps = wraps;
     state.filter = null;

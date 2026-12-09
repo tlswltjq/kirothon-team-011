@@ -124,8 +124,13 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await shot(rater, '03b-rater-after-submit');
 
   // ---- 주인: 핀 오버레이와 총평 ----
+  // 새 평가 알림: 상단 메뉴에 숫자가 붙고, 평가를 열면 사라진다(요구사항 23).
+  await owner.goto('/');
+  await expect(owner.locator('#nav-new')).toHaveText('1');
   const v1Row = await openLatest(owner, 1);
   await expect(v1Row).toContainText('평균 4.00점');
+  await expect(owner.locator('#nav-new')).toHaveCount(0);
+  await expect(owner.locator('#version-list .my-new')).toHaveCount(0);
   const pins = owner.locator('.my-page .my-pin');
   await expect(pins).toHaveCount(2);
   await expect(pins.nth(0)).toHaveText('1-1');

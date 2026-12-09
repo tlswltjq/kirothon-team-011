@@ -123,3 +123,4 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 /* 내가 남긴 평가(요구사항 20) */
 .given-pins { margin-top: 6px; color: var(--muted); }
 .given-pins.given-hit { color: var(--ink); font-weight: bold; }
+.my-badge.my-new { background: var(--purple); color: var(--white); font-weight: 700; }

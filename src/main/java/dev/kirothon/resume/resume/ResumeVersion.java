@@ -66,6 +66,10 @@ public class ResumeVersion {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** 주인이 이 버전의 평가 목록을 마지막으로 연 시각(요구사항 23). 그 뒤에 온 평가가 '새 평가'다. */
+    @Column(name = "reviews_seen_at")
+    private Instant reviewsSeenAt;
+
     protected ResumeVersion() {
     }
 

@@ -49,4 +49,13 @@ public class OwnerReviewController {
         service.hideReview(user.getId(), resumeId, no, label, request == null ? null : request.hidden());
         return ResponseEntity.noContent().build();
     }
+
+    public record NewReviewCount(int count) {
+    }
+
+    /** 내 이력서들에 새로 온 평가 수. */
+    @GetMapping("/api/my/new-review-count")
+    public NewReviewCount newReviewCount(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user) {
+        return new NewReviewCount(service.newReviewCount(user.getId()));
+    }
 }

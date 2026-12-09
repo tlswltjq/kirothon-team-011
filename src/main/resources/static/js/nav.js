@@ -18,6 +18,27 @@ export function renderNav() {
   }
   host.replaceChildren(nav);
   renderRecoveryNotice();
+  refreshNewReviews();
+}
+
+// 새 평가 알림(요구사항 23): '내 이력서' 옆에 새로 온 평가 수를 붙인다. 실패해도 화면을 막지 않는다.
+// api()를 쓰지 않는 이유: 여기서 401이 나도 저장된 토큰을 지우지 않기 위해서다.
+export async function refreshNewReviews() {
+  const link = document.querySelector('#nav a[href="my.html"]');
+  const token = getToken();
+  if (!link || !token) return;
+  let count = 0;
+  try {
+    const res = await fetch('/api/my/new-review-count', { headers: { 'X-Anon-Token': token } });
+    if (res.ok) count = Number((await res.json()).count) || 0;
+  } catch (e) {
+    count = 0;
+  }
+  const old = link.querySelector('.nav-new');
+  if (old) old.remove();
+  if (count > 0) {
+    link.appendChild(el('span', { text: count > 99 ? '99+' : String(count), cls: 'nav-new', attrs: { id: 'nav-new', 'aria-label': `새 평가 ${count}개` } }));
+  }
 }
 
 // 복구 코드 안내(요구사항 14.1): 발급 직후 한 번, '적어 뒀어요'를 누를 때까지 모든 화면 위쪽에 보인다.

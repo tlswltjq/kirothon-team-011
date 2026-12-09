@@ -96,6 +96,7 @@ sequenceDiagram
 | ReviewController | 내가 남긴 평가(평가자 본인) | `GET /api/my/reviews` → [{createdAt,totalScore,summary,pinCount,resolvedCount}] 최신 50개. 이력서·버전 식별자와 숨김 여부는 응답에 없음 | 20.x |
 | ReviewService | 평가 도배 방지 | 제출 전 `countByReviewerIdAndCreatedAtAfter(now-1h) >= app.review.max-per-hour(기본 30)`이면 429 `REVIEW_RATE_LIMITED`. 잠금 없는 느슨한 상한 | 21.x |
 | SignupLimiter | 계정 발급 상한 | `POST /api/users`에서 `getRemoteAddr()`별 정시 구간 카운터(메모리, 최대 5만 주소). `app.signup.max-per-hour`(기본 120) 초과 시 429 `SIGNUP_RATE_LIMITED` | 22.x |
+| OwnerReviewController | 새 평가 알림 | `GET /api/my/new-review-count` → {count}. `resume_version.reviews_seen_at`(null 허용)을 평가 목록 조회 때 갱신. 목록·상세 응답에 `newReviewCount` 추가 | 23.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
