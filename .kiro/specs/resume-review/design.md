@@ -213,7 +213,7 @@ sequenceDiagram
 - 평가자 경계(11.2, 11.5): `/api/review-queue`, `/api/versions/**`는 `ReviewTargetView`와 게시된 PNG만 반환. 초안은 없는 것으로 취급. 게시된 PNG는 토큰이 있는 누구나 받을 수 있다(평가자에게 공개하려고 만든 이미지이므로 허용).
 - 사용자 식별자(11.3): 응답 DTO에 `userId`, `tokenHash`, `reviewerId` 필드를 두지 않는다.
 - 로그(11.6): 요청 본문·업로드 내용·`X-Anon-Token`을 로그에 남기지 않는다. 오류 로그에는 코드와 id만.
-- 응답 헤더: `Content-Security-Policy: default-src 'self'; img-src 'self' blob:; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`.
+- 응답 헤더: `Content-Security-Policy: default-src 'self'; img-src 'self' blob:; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 - 네트워크(11.8): `server.address=${SERVER_ADDRESS:127.0.0.1}`, `management.endpoints.web.exposure.include=health`.
 - 알려진 한계: ToUnicode 정보가 없는 글꼴은 글자를 읽지 못해 자동 마스킹이 빠질 수 있다(2.13 경고, 미리보기 필수, 2순위 13 수동 박스). 한 사람이 다른 브라우저로 새 토큰을 만들면 자기 이력서를 평가할 수 있다(범위 밖).
 

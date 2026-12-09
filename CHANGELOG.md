@@ -143,3 +143,7 @@
 - 빈 익명 계정 정리는 한 계정의 잠금 대기 실패로 남은 계정 정리를 포기하지 않는다.
 - 남은 한계: 복구 코드 실패 상한에 걸린 주소에서는 올바른 코드도 그 시간 동안 거부된다(같은 주소를 쓰는 다른 사람 포함). 정리 작업과 첫 업로드·제출의 잠금 경합은 실제 경합을 일으키는 테스트가 없다.
 - 503 `BUSY`는 다른 트랜잭션이 이력서 행을 쥔 채 요청을 보내는 통합 테스트로 확인했다(`MyResumeApiTest.lockWaitTimeoutOnAHeldResumeRowAnswers503Busy`).
+
+### 보안 헤더 보강
+- 모든 응답에 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`(카메라·마이크·위치 끔)를 붙이고, CSP에 `base-uri 'none'; form-action 'self'`를 더했다. 평가 부탁 링크의 버전 ID가 Referer로 밖에 나가지 않는다.
+

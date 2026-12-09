@@ -132,7 +132,11 @@ class AnonUserApiTest {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Content-Security-Policy",
                         "default-src 'self'; img-src 'self' blob:; script-src 'self'; style-src 'self'; "
-                                + "object-src 'none'; frame-ancestors 'none'"));
+                                + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
     }
 
     @Test
