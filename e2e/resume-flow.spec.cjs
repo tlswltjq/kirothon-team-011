@@ -249,12 +249,14 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   // ---- 개인정보 알림: 알리면 그 버전이 멈추고, 주인은 안내를 보고 다시 받는다(요구사항 35) ----
   await friend.locator('#flag-box summary').click();
   await friend.locator('#flag-page').selectOption('1');
+  await shot(friend, '12-friend-flag-box');
   friend.once('dialog', (d) => d.accept());
   await friend.locator('#flag-btn').click();
   await expect(friend.locator('#done-area .banner')).toContainText('알려 주셔서 고마워요');
   await owner.goto('/my.html');
   await owner.locator('#resume-list li button').first().click();
   await expect(owner.locator('[data-flag="2"]')).toContainText('1쪽에 가려지지 않은 개인정보');
+  await shot(owner, '13-owner-flag-notice');
   await expect(owner.locator('button[data-ask="2"]')).toHaveCount(0);
   await owner.locator('button[data-pause="2"]').click();
   await expect(owner.locator('[data-flag="2"]')).toHaveCount(0);
