@@ -259,6 +259,15 @@ async function openResume(resumeId, autoOpen) {
         li.appendChild(btn);
         // 평가 받기 멈춤(요구사항 24): 평가 대상에서 빼고, 받은 평가는 그대로 둔다.
         if (v.paused) li.appendChild(el('span', { text: '평가 받지 않는 중', cls: 'my-badge my-draft' }));
+        // 개인정보 알림(요구사항 35): 평가자가 가려지지 않은 정보를 봤다고 알린 버전.
+        if (v.privacyFlagged) {
+          const where = v.privacyFlagPage ? `${v.privacyFlagPage}쪽에 ` : '';
+          li.appendChild(el('p', {
+            text: `평가자가 ${where}가려지지 않은 개인정보가 보인다고 알려서 평가 받기를 멈췄어요. 이미지를 확인하고, 가릴 곳을 더한 새 버전을 올려 주세요. 문제가 없으면 ‘다시 평가 받기’를 누르세요.`,
+            cls: 'msg warn my-flag',
+            attrs: { role: 'status', 'data-flag': v.versionNo },
+          }));
+        }
         const pauseBtn = el('button', {
           text: v.paused ? '다시 평가 받기' : '평가 그만 받기',
           cls: 'secondary',

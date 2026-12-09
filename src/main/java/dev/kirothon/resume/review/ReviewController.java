@@ -20,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ReviewController {
     private final ReviewService service;
+    private final PrivacyFlagLimiter flagLimiter;
 
-    public ReviewController(ReviewService service) {
+    public ReviewController(ReviewService service, PrivacyFlagLimiter flagLimiter) {
         this.service = service;
+        this.flagLimiter = flagLimiter;
     }
 
     @GetMapping("/api/review-queue/next")
@@ -61,6 +63,22 @@ public class ReviewController {
                                        @PathVariable UUID versionId, @RequestBody ReviewRequest request) {
         service.submit(user.getId(), versionId, request);
         return ResponseEntity.status(201).build();
+    }
+
+    public record PrivacyFlagRequest(Double page) {
+    }
+
+    /** 가려지지 않은 개인정보가 보인다고 알린다(요구사항 35). 내용은 받지 않고 쪽 번호만 받는다. */
+    @PostMapping("/api/versions/{versionId}/privacy-flag")
+    public ResponseEntity<Void> privacyFlag(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                            @PathVariable UUID versionId,
+                                            @RequestBody(required = false) PrivacyFlagRequest request) {
+        if (!flagLimiter.tryAcquire(user.getId())) {
+            throw new dev.kirothon.resume.web.ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                    "PRIVACY_FLAG_RATE_LIMITED", "알림을 너무 자주 보냈어요. 잠시 뒤에 다시 시도해 주세요.");
+        }
+        service.flagPrivacy(user.getId(), versionId, request == null ? null : request.page());
+        return ResponseEntity.noContent().build();
     }
 
     /** 형식이 틀린 skip·resume은 없는 것으로 본다. */

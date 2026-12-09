@@ -44,6 +44,16 @@
             <li>사람이 아니라 이력서를 평가해 주세요. 가려진 정보를 추측하지 마세요.</li>
           </ul>
         </details>
+        <details id="flag-box" class="guide">
+          <summary>가려지지 않은 개인정보가 보이나요?</summary>
+          <p class="muted">이름·연락처·주소처럼 가려져야 할 정보가 보이면 알려 주세요. 이 이력서는 바로 평가 대상에서 빠지고 주인에게 전해져요. 보인 내용은 적지 않아도 돼요.</p>
+          <div class="row">
+            <label for="flag-page">보인 쪽</label>
+            <select id="flag-page"></select>
+            <button type="button" id="flag-btn" class="secondary">개인정보가 보인다고 알리기</button>
+          </div>
+          <div id="flag-error" class="field-error" role="alert"></div>
+        </details>
       </div>
 
       <div class="review-grid">

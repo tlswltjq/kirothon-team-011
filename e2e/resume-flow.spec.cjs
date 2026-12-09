@@ -234,6 +234,19 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await expect(friend.locator('#review-area')).toBeVisible();
   await expect(friend.locator('#target-version')).toContainText('v2');
   await expect(friend).toHaveURL(/review\.html$/);
+  // ---- 개인정보 알림: 알리면 그 버전이 멈추고, 주인은 안내를 보고 다시 받는다(요구사항 35) ----
+  await friend.locator('#flag-box summary').click();
+  await friend.locator('#flag-page').selectOption('1');
+  friend.once('dialog', (d) => d.accept());
+  await friend.locator('#flag-btn').click();
+  await expect(friend.locator('#done-area .banner')).toContainText('알려 주셔서 고마워요');
+  await owner.goto('/my.html');
+  await owner.locator('#resume-list li button').first().click();
+  await expect(owner.locator('[data-flag="2"]')).toContainText('1쪽에 가려지지 않은 개인정보');
+  await expect(owner.locator('button[data-ask="2"]')).toHaveCount(0);
+  await owner.locator('button[data-pause="2"]').click();
+  await expect(owner.locator('[data-flag="2"]')).toHaveCount(0);
+  await expect(owner.locator('button[data-ask="2"]')).toHaveCount(1);
   // 이미 그 버전을 평가할 수 없는 사람(주인 자신)은 안내와 함께 다른 이력서나 빈 화면을 본다.
   await owner.goto(askLink);
   await expect(owner.locator('#done-area .banner')).toContainText('링크의 이력서는 지금 평가할 수 없어요');

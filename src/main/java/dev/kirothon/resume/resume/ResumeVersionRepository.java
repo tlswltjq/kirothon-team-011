@@ -32,4 +32,17 @@ public interface ResumeVersionRepository extends JpaRepository<ResumeVersion, UU
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ResumeVersion v set v.pausedAt = :at where v.id = :id")
     int markPaused(@Param("id") UUID id, @Param("at") java.time.Instant at);
+
+    /** 처음 알림일 때만 기록하고 평가 받기를 멈춘다(요구사항 35). 이미 알림이 있던 버전은 0을 돌려준다. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update ResumeVersion v set v.privacyFlaggedAt = :at, v.privacyFlagPage = :page, v.pausedAt = :at"
+            + " where v.id = :id and v.privacyFlaggedAt is null and v.pausedAt is null and v.status = 'PUBLISHED'")
+    int markPrivacyFlag(@Param("id") UUID id, @Param("at") java.time.Instant at, @Param("page") Integer page);
+
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update ResumeVersion v set v.privacyAckAt = :at"
+            + " where v.id = :id and v.privacyFlaggedAt is not null and v.privacyAckAt is null")
+    int ackPrivacyFlag(@Param("id") UUID id, @Param("at") java.time.Instant at);
 }

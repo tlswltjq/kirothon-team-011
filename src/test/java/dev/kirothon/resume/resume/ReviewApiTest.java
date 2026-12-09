@@ -944,6 +944,65 @@ class ReviewApiTest {
         assertThat((String) JsonPath.read(after, "$.versionId")).isNotEqualTo(linkId);
     }
 
+    // ---------- 35: 개인정보 알림 ----------
+
+    @Test
+    void req35_privacyFlagPausesTheVersionOnceAndTellsOnlyTheOwner() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "resume-flag");
+        String flagUrl = "/api/versions/" + p.versionId() + "/privacy-flag";
+        String detailUrl = "/api/my/resumes/" + p.resumeId();
+        // 주인 자신, 틀린 쪽 번호, 없는 버전은 거부한다.
+        mvc.perform(post(flagUrl).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(403));
+        mvc.perform(post(flagUrl).header("X-Anon-Token", token()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"page\":99}")).andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(400));
+        mvc.perform(post("/api/versions/" + UUID.randomUUID() + "/privacy-flag").header("X-Anon-Token", token())
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(404));
+        String before = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(before, "$.versions[0].privacyFlagged")).isFalse();
+        assertThat((Boolean) JsonPath.read(before, "$.versions[0].paused")).isFalse();
+
+        mvc.perform(post(flagUrl).header("X-Anon-Token", rater).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"page\":1}")).andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(204));
+        String flagged = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(flagged, "$.versions[0].privacyFlagged")).isTrue();
+        assertThat((Integer) JsonPath.read(flagged, "$.versions[0].privacyFlagPage")).isEqualTo(1);
+        assertThat((Boolean) JsonPath.read(flagged, "$.versions[0].paused")).isTrue();
+        // 멈춘 버전은 평가자에게 없는 것과 같다: 대기열에서 빠지고 다시 알릴 수도 없다.
+        mvc.perform(get("/api/review-queue/next").header("X-Anon-Token", rater))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(204));
+        mvc.perform(post(flagUrl).header("X-Anon-Token", rater).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(404));
+
+        // 주인이 다시 받기를 누르면 알림이 닫히고, 같은 버전에 다시 온 알림은 멈추지 않는다.
+        mvc.perform(put(detailUrl + "/versions/" + p.versionNo() + "/paused").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"paused\":false}"));
+        mvc.perform(post(flagUrl).header("X-Anon-Token", token()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(204));
+        String after = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(after, "$.versions[0].privacyFlagged")).isFalse();
+        assertThat((Object) JsonPath.read(after, "$.versions[0].privacyFlagPage")).isNull();
+        assertThat((Boolean) JsonPath.read(after, "$.versions[0].paused")).isFalse();
+    }
+
+    @Test
+    void req35_oneUserCanFlagOnlyAFewTimesPerHour() throws Exception {
+        String rater = token();
+        int last = 0;
+        for (int i = 0; i < 4; i++) {
+            Pub p = publishedResume(token(), "resume-flag-limit-" + i);
+            last = mvc.perform(post("/api/versions/" + p.versionId() + "/privacy-flag").header("X-Anon-Token", rater)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus();
+            if (i < 3) {
+                assertThat(last).isEqualTo(204);
+            }
+        }
+        assertThat(last).isEqualTo(429);
+    }
+
     // ---------- 27: 도움이 됐어요 ----------
 
     @Test

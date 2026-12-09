@@ -268,6 +268,26 @@ public class ReviewService {
         return new ApiException(HttpStatus.CONFLICT, "DUPLICATE_REVIEW", "이미 평가한 이력서입니다.");
     }
 
+    /**
+     * 가려지지 않은 개인정보가 보인다는 알림(요구사항 35). 버전마다 처음 한 번만 기록하고 그 자리에서 평가 받기를
+     * 멈춘다. 이미 알림이 있던 버전도 같은 응답을 주어, 알림 여부가 평가자에게 드러나지 않는다.
+     */
+    public void flagPrivacy(UUID reviewerId, UUID versionId, Double page) {
+        ResumeVersion v = published(versionId);
+        Resume owner = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
+        if (owner.getOwnerId().equals(reviewerId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "SELF_REVIEW", "자기 이력서에는 알릴 수 없습니다.");
+        }
+        Integer p = null;
+        if (page != null) {
+            p = integral(page, 1, v.getPageCount());
+            if (p == null) {
+                throw validation(Map.of("page", "쪽 번호가 올바르지 않습니다."));
+            }
+        }
+        versions.markPrivacyFlag(v.getId(), java.time.Instant.now(), p);
+    }
+
     private ResumeVersion published(UUID versionId) {
         ResumeVersion v = versions.findById(versionId).orElseThrow(ApiException::notFound);
         // 주인이 평가 받기를 멈춘 버전은 평가자에게 없는 것과 같다(요구사항 24).

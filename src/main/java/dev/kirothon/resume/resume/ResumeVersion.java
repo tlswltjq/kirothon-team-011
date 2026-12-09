@@ -74,6 +74,18 @@ public class ResumeVersion {
     @Column(name = "paused_at")
     private Instant pausedAt;
 
+    /** 평가자가 개인정보가 보인다고 처음 알린 시각(요구사항 35). 버전마다 한 번만 기록한다. */
+    @Column(name = "privacy_flagged_at")
+    private Instant privacyFlaggedAt;
+
+    /** 알린 사람이 고른 쪽 번호(없을 수 있다). */
+    @Column(name = "privacy_flag_page")
+    private Integer privacyFlagPage;
+
+    /** 주인이 알림을 확인하고 다시 평가를 받기로 한 시각. */
+    @Column(name = "privacy_ack_at")
+    private Instant privacyAckAt;
+
     protected ResumeVersion() {
     }
 
@@ -111,6 +123,15 @@ public class ResumeVersion {
 
     public boolean isPaused() {
         return pausedAt != null;
+    }
+
+    /** 주인이 아직 확인하지 않은 개인정보 알림이 있는가. */
+    public boolean isPrivacyFlagOpen() {
+        return privacyFlaggedAt != null && privacyAckAt == null;
+    }
+
+    public Integer getPrivacyFlagPage() {
+        return privacyFlagPage;
     }
 
     public boolean isPublished() {

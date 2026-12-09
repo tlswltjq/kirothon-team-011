@@ -158,7 +158,13 @@ async function loadNext(skip, opts = {}) {
   // 첫 로드에서는 쓰던 평가를 되살리고, 그 뒤(제출·건너뛰기)에는 지난 임시 저장을 버린다.
   let draft = restorePending ? readDraft() : null;
   // 평가 부탁 링크(요구사항 34): 주소의 resume 값은 첫 로드에서만 쓰고, 쓰던 평가보다 먼저 본다.
-  const linked = restorePending ? linkedVersion() : null;
+  let linked = restorePending ? linkedVersion() : null;
+  if (linked && draft && draft.versionId !== linked
+      && !window.confirm('다른 이력서에 쓰던 평가가 있어요. 링크의 이력서를 열면 쓰던 평가는 사라져요. 링크의 이력서를 열까요?')) {
+    // 쓰던 평가를 지키기로 했으면 링크는 쓰지 않는다.
+    linked = null;
+    window.history.replaceState(null, '', window.location.pathname);
+  }
   if (!restorePending) clearDraft();
   status('평가할 이력서를 고르는 중이에요…');
   try {
@@ -170,7 +176,7 @@ async function loadNext(skip, opts = {}) {
       if (err instanceof ApiError && err.status === 401) {
         await ensureAnon(); // api.js가 지운 토큰을 새로 받고 한 번만 다시 요청
         draft = null; // 임시 저장은 예전 익명 계정의 것이라 새 계정에 되살리지 않는다.
-        target = await fetchNext(skip);
+        target = await fetchNext(skip, linked);
       } else {
         throw err;
       }
@@ -183,7 +189,7 @@ async function loadNext(skip, opts = {}) {
       // 새로 고침이나 다음 이력서에서 같은 링크가 다시 적용되지 않게 주소에서 지운다.
       window.history.replaceState(null, '', window.location.pathname);
       if (!target || target.versionId !== linked) {
-        banner('링크의 이력서는 지금 평가할 수 없어요. 대신 다른 이력서를 보여 드려요.', 'warn');
+        banner(target ? '링크의 이력서는 지금 평가할 수 없어요. 대신 다른 이력서를 보여 드려요.' : '링크의 이력서는 지금 평가할 수 없어요.', 'warn');
       }
     }
     if (!target) {
@@ -198,6 +204,11 @@ async function loadNext(skip, opts = {}) {
     $('target-role').textContent = `지원 직무: ${target.targetRole}`;
     $('target-version').textContent = `· v${target.versionNo} · ${target.pageCount}쪽`;
     $('review-area').classList.remove('hidden');
+    // 개인정보 알림(요구사항 35): 쪽 선택지를 이 이력서의 쪽수로 다시 만든다.
+    $('flag-box').open = false;
+    $('flag-error').textContent = '';
+    $('flag-page').replaceChildren(el('option', { text: '모르겠어요', attrs: { value: '' } }),
+      ...Array.from({ length: target.pageCount }, (_, i) => el('option', { text: `${i + 1}쪽`, attrs: { value: String(i + 1) } })));
     buildPages();
     if (restored && applyDraft(draft, target)) {
       banner('쓰던 평가를 불러왔어요. 이어서 써 주세요.', 'ok');
@@ -532,6 +543,30 @@ $('other-btn').addEventListener('click', () => {
   }
   const prevId = state.target ? state.target.versionId : null;
   loadNext(prevId, { prevId });
+});
+
+// 개인정보 알림(요구사항 35): 쪽 번호만 보낸다. 성공하면 쓰던 내용을 버리고 다음 이력서로 간다.
+$('flag-btn').addEventListener('click', async () => {
+  if (!state.target || state.busy) return;
+  if (!window.confirm('이 이력서에 개인정보가 보인다고 알릴까요? 쓰던 핀과 총평은 사라지고 다음 이력서로 넘어가요.')) return;
+  const versionId = state.target.versionId;
+  const page = $('flag-page').value;
+  const btn = $('flag-btn');
+  btn.disabled = true;
+  $('flag-error').textContent = '';
+  try {
+    await api(`/api/versions/${versionId}/privacy-flag`, { method: 'POST', body: page ? { page: Number(page) } : {} });
+  } catch (err) {
+    // 이미 내려갔거나 멈춘 이력서(404)는 알릴 필요가 없으니 그대로 다음으로 넘어간다.
+    if (!(err instanceof ApiError && err.status === 404)) {
+      $('flag-error').textContent = err instanceof ApiError ? errorText(err) : CONNECT_FAIL;
+      btn.disabled = false;
+      return;
+    }
+  }
+  btn.disabled = false;
+  banner('알려 주셔서 고마워요. 이 이력서는 평가 대상에서 뺐어요.', 'ok');
+  await loadNext(versionId);
 });
 
 $('retry-btn').addEventListener('click', () => loadNext(null));

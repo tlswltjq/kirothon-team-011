@@ -206,7 +206,8 @@ public class ResumeService {
                     BigDecimal avg = reviews.averageScore(v.getId());
                     return new VersionSummary(v.getId(), v.getVersionNo(), v.getStatus(), v.getPublishedAt(),
                             v.getPageCount(), (int) reviews.countByVersion(v.getId()),
-                            avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0), v.isPaused());
+                            avg == null ? null : avg.doubleValue(), fresh.getOrDefault(v.getVersionNo(), 0), v.isPaused(),
+                            v.isPrivacyFlagOpen(), v.isPrivacyFlagOpen() ? v.getPrivacyFlagPage() : null);
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);
@@ -225,6 +226,10 @@ public class ResumeService {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_PUBLISHED", "게시한 버전만 평가 받기를 멈출 수 있습니다.");
         }
         versions.markPaused(v.getId(), paused ? Instant.now() : null);
+        if (!paused) {
+            // 다시 받기는 개인정보 알림을 확인했다는 뜻이다(요구사항 35.4).
+            versions.ackPrivacyFlag(v.getId(), Instant.now());
+        }
     }
 
     /** 제목·지원 직무 검증. 지원 직무는 평가자에게 보이므로 연락처 모양을 받지 않는다(2.12). */
