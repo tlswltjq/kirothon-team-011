@@ -19,6 +19,15 @@ async function shot(page, name) {
 }
 
 /** 랜딩의 큰 링크(평가받기/평가하기)를 눌러 들어간다. 입력 칸은 없다. */
+// 접근성 자동 점검(axe): WCAG 2.1 A·AA의 심각·중대 위반이 없어야 한다.
+async function axeCheck(page, label) {
+  const { AxeBuilder } = require('@axe-core/playwright');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const bad = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  expect(bad, `${label} 접근성 위반`).toEqual([]);
+}
+
 async function start(page, linkName) {
   await page.goto('/');
   await expect(page.locator('input')).toHaveCount(0);
@@ -88,6 +97,7 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await owner.locator('#pages-end').scrollIntoViewIfNeeded();
   await expect(owner.locator('#confirm')).toBeEnabled();
   await owner.locator('#confirm').check();
+  await axeCheck(owner, '평가받기(미리보기)');
   await owner.locator('#publish-btn').click();
   await expect(owner.locator('#done-card')).toContainText(/v1.{1,2} 게시했어요/);
   await shot(owner, '02-owner-v1-published');
@@ -116,6 +126,7 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await rater.locator('#summary').fill(SUMMARY);
   await rater.locator('input[name=score][value="4"]').check();
   await shot(rater, '03-rater-pins-before-submit');
+  await axeCheck(rater, '평가하기(핀 2개 작성 중)');
 
   // 쓰던 평가 임시 저장: 새로 고쳐도 같은 이력서에 핀·총평·총점이 돌아온다(요구사항 26).
   await rater.reload();
@@ -538,15 +549,9 @@ test('375px 모바일: 새 화면(복구, 직접 가리기, 내 이력서의 삭
 });
 
 test('접근성 자동 점검(axe): 주요 화면에 심각·중대 위반이 없다', async ({ browser }) => {
-  const { AxeBuilder } = require('@axe-core/playwright');
   const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
   const page = await context.newPage();
-  const check = async (label) => {
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    const bad = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .map((v) => `${v.id}: ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-    expect(bad, `${label} 접근성 위반`).toEqual([]);
-  };
+  const check = (label) => axeCheck(page, label);
 
   await page.goto('/');
   await check('랜딩');
