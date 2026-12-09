@@ -20,7 +20,9 @@ import dev.kirothon.resume.resume.ResumeViews.ResumeDetail;
 import dev.kirothon.resume.resume.ResumeViews.ResumeSummary;
 import dev.kirothon.resume.resume.ResumeViews.UploadResponse;
 import dev.kirothon.resume.resume.ResumeViews.VersionSummary;
+import dev.kirothon.resume.review.AnnotationRepository;
 import dev.kirothon.resume.review.ReviewRepository;
+import dev.kirothon.resume.user.AnonUserRepository;
 import dev.kirothon.resume.web.ApiException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -68,13 +70,18 @@ public class ResumeService {
     private final MaskRegionRepository regions;
     private final PageImageRepository images;
     private final ReviewRepository reviews;
+    private final AnnotationRepository annotations;
+    private final AnonUserRepository users;
     private final PdfProcessor processor;
     private final MaskRegionFinder finder;
     private final TransactionTemplate tx;
 
     public ResumeService(ResumeRepository resumes, ResumeVersionRepository versions, DraftSourceRepository drafts,
                          MaskTermRepository terms, MaskRegionRepository regions, PageImageRepository images,
-                         ReviewRepository reviews, PdfProcessor processor, MaskRegionFinder finder, PlatformTransactionManager txManager) {
+                         ReviewRepository reviews, AnnotationRepository annotations, AnonUserRepository users,
+                         PdfProcessor processor, MaskRegionFinder finder, PlatformTransactionManager txManager) {
+        this.annotations = annotations;
+        this.users = users;
         this.resumes = resumes;
         this.versions = versions;
         this.drafts = drafts;
@@ -197,6 +204,46 @@ public class ResumeService {
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);
+    }
+
+    // ---------- 삭제 (16) ----------
+
+    /** 이력서 하나와 그에 딸린 모든 것(버전, 이미지, 가린 위치, 가릴 단어, 초안 원본, 받은 평가와 핀)을 지운다. */
+    public void deleteResume(UUID ownerId, UUID resumeId) {
+        owned(ownerId, resumeId);
+        tx.executeWithoutResult(status -> purge(ownerId, resumeId));
+    }
+
+    /** 내 이력서를 모두 지우고 익명 계정도 지운다. 지운 뒤 토큰과 복구 코드는 더 이상 통하지 않는다. */
+    public void deleteAccount(UUID ownerId) {
+        tx.executeWithoutResult(status -> {
+            for (Resume r : resumes.findByOwnerIdOrderByCreatedAtDesc(ownerId)) {
+                purge(ownerId, r.getId());
+            }
+            users.deleteById(ownerId);
+        });
+    }
+
+    private void purge(UUID ownerId, UUID resumeId) {
+        // 행 잠금으로 같은 이력서의 업로드·게시와 직렬화한다. 그사이 지워졌으면 할 일이 없다.
+        Resume r = resumes.findByIdForUpdate(resumeId).orElse(null);
+        if (r == null || !r.getOwnerId().equals(ownerId)) {
+            return;
+        }
+        List<UUID> ids = versions.findByResumeIdOrderByVersionNoAsc(resumeId).stream()
+                .map(ResumeVersion::getId).toList();
+        if (!ids.isEmpty()) {
+            annotations.deleteByVersions(ids);
+            reviews.deleteByVersions(ids);
+            for (UUID id : ids) {
+                regions.deleteByVersion(id);
+                images.deleteByVersion(id);
+                terms.deleteByVersion(id);
+                drafts.deleteByVersion(id);
+            }
+            versions.deleteAllByIdInBatch(ids);
+        }
+        resumes.deleteAllByIdInBatch(List.of(resumeId));
     }
 
     // ---------- 변경 비교 (10) ----------

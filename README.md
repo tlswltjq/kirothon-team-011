@@ -51,6 +51,8 @@
 | 복구 코드로 다른 브라우저에서 이어 쓰기(코드는 한 번만 표시, 서버에는 해시만, 이전 토큰 무효화, 연속 5회 실패 시 10분 잠금) | 문제 3: 가입이 없어도 브라우저를 바꾸거나 기록을 지운 뒤 버전별 평가 이력을 잃지 않음 | `src/main/java/dev/kirothon/resume/user/RecoveryService.java`, `src/main/resources/static/js/recover.js` |
 | 무작위 평가 대상과 첨삭 핀(페이지 위 클릭 위치) + 총평·총점(1~5) | 문제 1: 지인 밖의 모르는 평가자에게 받는 평가(평가자 풀 규모는 미검증), 위치를 짚는 구체적 피드백 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`, `ReviewController.java`, `src/main/resources/static/js/review.js` |
 | 버전 간 변경 비교(줄 단위 추가·삭제·유지)와 평가자별 필터 | 문제 3: 어떤 수정이 어떤 평가로 이어졌는지 버전 옆에서 바로 확인 | `src/main/java/dev/kirothon/resume/diff/LineDiff.java`, `src/main/resources/static/js/my.js` |
+| 평가 내려받기: 버전의 총평·핀을 체크리스트 Markdown 파일로 저장(이력서 Git 저장소의 notes/에 버전과 함께 보관) | 문제 3: 메모 파일로 흩어지던 피드백을 버전 이름이 붙은 파일 하나로 | `src/main/resources/static/js/my.js`(`buildMarkdown`) |
+| 이력서 삭제·내 데이터 모두 지우기(버전·가린 이미지·받은 평가·계정을 서버에서 삭제) | 문제 1: 올린 뒤에도 언제든 거둘 수 있어야 부담 없이 올림 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`deleteResume`, `deleteAccount`) |
 | 버전별 평가 모아 보기: 핀 오버레이, 총평·총점 목록, 평균 총점 | 문제 3: 흩어진 피드백을 버전에 붙여 비교 | `src/main/java/dev/kirothon/resume/review/OwnerReviewController.java`, `src/main/resources/static/js/my.js` |
 
 ### 화면 (가상 인물 샘플 이력서로 촬영)
@@ -115,7 +117,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 183개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 188개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

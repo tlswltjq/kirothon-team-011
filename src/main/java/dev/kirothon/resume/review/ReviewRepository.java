@@ -50,6 +50,10 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     @Query("update Review rv set rv.sample = true where rv.versionId = :versionId and rv.reviewerId = :reviewerId")
     int markSample(@Param("versionId") UUID versionId, @Param("reviewerId") UUID reviewerId);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Review rv where rv.versionId in :versionIds")
+    int deleteByVersions(@Param("versionIds") List<UUID> versionIds);
+
     /** 평균 총점(소수 둘째 자리 HALF_UP). 평가 0개면 null. */
     default BigDecimal averageScore(UUID versionId) {
         long n = countByVersion(versionId);

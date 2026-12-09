@@ -99,3 +99,9 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 .my-diff-removed .my-difftext { text-decoration: line-through; text-decoration-color: rgba(122, 20, 20, .45); }
 .my-diff-kept { color: var(--muted); }
 .my-diff.changed-only .my-diff-kept { display: none; }
+
+/* 삭제·내려받기 */
+.my-danger { margin-top: 12px; }
+.my-danger summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--err); }
+.my-danger button { width: auto; }
+.my-export { width: auto; }

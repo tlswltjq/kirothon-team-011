@@ -60,6 +60,14 @@ public class MyResumeController {
         return service.detail(user.getId(), resumeId);
     }
 
+    /** 이력서와 딸린 버전·이미지·받은 평가를 모두 지운다. 되돌릴 수 없다. */
+    @DeleteMapping("/{resumeId}")
+    public ResponseEntity<Void> delete(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                       @PathVariable UUID resumeId) {
+        service.deleteResume(user.getId(), resumeId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(value = "/{resumeId}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<UploadResponse> addVersion(
             @RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,

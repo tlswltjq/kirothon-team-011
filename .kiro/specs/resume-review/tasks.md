@@ -112,6 +112,13 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - 테스트: `FairQueueApiTest` 6개, `ReviewApiTest.req6_4_defaultQueuePolicyIsUniform`
   - _요구사항: 15.1, 15.2, 15.3, 15.4, 15.5_
 
+- [x] 18. 확장 5: 이력서 삭제·내 데이터 지우기·평가 내려받기 (2026-12-09 구현)
+  - `DELETE /api/my/resumes/{id}`, `DELETE /api/users/me`: `ResumeService.deleteResume`·`deleteAccount`·`purge`(Resume 행 잠금 뒤 평가·핀·영역·이미지·단어·초안·버전·이력서 순서로 삭제)
+  - 화면: 내 이력서의 '이 이력서 지우기'·'내 데이터 모두 지우기'(확인 창 1회), '이 버전의 평가를 Markdown으로 내려받기'(`js/my.js`의 `buildMarkdown`, 서버 추가 API 없음)
+  - 함께 고침: `POST /api/users/recover` 본문이 JSON `null`일 때 500이 나던 문제(401로)
+  - 테스트: `DeleteApiTest` 5개, E2E 1개(내려받은 파일 내용, 삭제 후 빈 상태, 계정 삭제 후 토큰 제거)
+  - _요구사항: 16.1, 16.2, 16.3, 16.4, 17.1_
+
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 
 화면 요구사항 번호가 직접 대응하지 않는 항목은 `ux-flow 절 번호`로 적었다. 코드 존재는 `src/main/resources/static/`을 grep으로 확인했다.

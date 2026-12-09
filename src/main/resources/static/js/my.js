@@ -1,5 +1,5 @@
 // 내 이력서가 받은 평가 화면. 계약: design.md "요청·응답 JSON 계약".
-import { api, el, errorText, getToken, loadPageImage } from './api.js';
+import { api, el, errorText, getToken, loadPageImage, clearIdentity } from './api.js';
 import { renderNav, reissueRecoveryCode } from './nav.js';
 
 // 평가자별 고정 팔레트 8색(라벨 순환).
@@ -207,6 +207,8 @@ async function openResume(resumeId, autoOpen) {
     if (seq !== state.seq) return;
     setStatus('');
     state.versions = r.versions;
+    state.title = r.title;
+    state.targetRole = r.targetRole;
     $('versions-section').hidden = false;
     $('versions-title').textContent = `버전: ${r.title}`;
     $('versions-meta').textContent = `지원 직무: ${r.targetRole || '-'}`;
@@ -296,6 +298,7 @@ async function openVersion(resumeId, v) {
     if (seq !== state.seq) return;
     setStatus('');
     state.reviews = reviews;
+    state.version = v;
     state.wraps = wraps;
     state.filter = null;
     renderFilter();
@@ -478,5 +481,74 @@ $('reissue-btn').addEventListener('click', async () => {
     $('reissue-msg').textContent = errorText(e);
   } finally {
     btn.disabled = false;
+  }
+});
+
+// ---------- 평가 내려받기: 버전의 총평·핀을 Markdown 파일로(이력서 저장소의 notes/ 등에 그대로 둘 수 있게) ----------
+
+function buildMarkdown() {
+  const v = state.version;
+  const reviews = [...state.reviews].sort((a, b) => a.reviewerLabel - b.reviewerLabel);
+  const oneLine = (t) => String(t).replace(/\s*\n\s*/g, ' ').trim();
+  const lines = [
+    `# ${state.title || '이력서'} v${v.versionNo} 평가`,
+    '',
+    `- 지원 직무: ${state.targetRole || '-'}`,
+    `- 게시: ${v.publishedAt ? new Date(v.publishedAt).toISOString().slice(0, 10) : '-'}`,
+    `- 평가 ${reviews.length}개${hasAvg(v) ? `, 평균 ${Number(v.averageScore).toFixed(2)}점` : ''}`,
+    `- 내려받은 날: ${new Date().toISOString().slice(0, 10)}`,
+    '',
+  ];
+  if (!reviews.length) lines.push('아직 받은 평가가 없습니다.', '');
+  for (const r of reviews) {
+    lines.push(`## 평가자 ${r.reviewerLabel} · 총점 ${r.totalScore}/5${r.sample ? ' (샘플)' : ''}`, '');
+    lines.push(...String(r.summary).split('\n').map((l) => `> ${l}`), '');
+    const pins = [...r.pins].sort((a, b) => a.seq - b.seq);
+    for (const p of pins) {
+      lines.push(`- [ ] **${r.reviewerLabel}-${p.seq}** (${p.page}쪽, 가로 ${Math.round(p.x * 100)}% · 세로 ${Math.round(p.y * 100)}%) ${oneLine(p.comment)}`);
+    }
+    if (pins.length) lines.push('');
+  }
+  return lines.join('\n');
+}
+
+$('export-btn').addEventListener('click', () => {
+  if (!state.version) return;
+  const blob = new Blob([buildMarkdown()], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { attrs: { href: url, download: `resume-v${state.version.versionNo}-reviews.md` } });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// ---------- 삭제(요구사항 16) ----------
+
+$('delete-resume-btn').addEventListener('click', async () => {
+  if (!state.resumeId) return;
+  if (!window.confirm('이 이력서의 모든 버전과 받은 평가가 지워져요. 되돌릴 수 없어요. 지울까요?')) return;
+  const btn = $('delete-resume-btn');
+  btn.disabled = true;
+  try {
+    await api(`/api/my/resumes/${encodeURIComponent(state.resumeId)}`, { method: 'DELETE' });
+    window.location.href = 'my.html';
+  } catch (e) {
+    btn.disabled = false;
+    $('delete-resume-msg').textContent = `지우지 못했어요. ${errorText(e)}`;
+  }
+});
+
+$('delete-account-btn').addEventListener('click', async () => {
+  if (!window.confirm('내 이력서 전부와 받은 평가, 이 익명 계정이 지워져요. 되돌릴 수 없어요. 지울까요?')) return;
+  const btn = $('delete-account-btn');
+  btn.disabled = true;
+  try {
+    await api('/api/users/me', { method: 'DELETE' });
+    clearIdentity();
+    window.location.href = 'index.html';
+  } catch (e) {
+    btn.disabled = false;
+    $('delete-account-msg').textContent = `지우지 못했어요. ${errorText(e)}`;
   }
 });

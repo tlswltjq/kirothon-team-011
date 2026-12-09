@@ -51,10 +51,17 @@
       <p id="versions-meta" class="my-meta"></p>
       <ul id="version-list" class="my-list"></ul>
       <p><a id="new-version-link" class="btn secondary" href="upload.html">고친 이력서 올리기</a></p>
+      <details class="my-danger">
+        <summary>이 이력서 지우기</summary>
+        <p class="muted">이 이력서의 모든 버전, 가린 이미지, 받은 평가와 핀이 서버에서 지워져요. 되돌릴 수 없어요.</p>
+        <button id="delete-resume-btn" type="button" class="danger">이 이력서와 받은 평가 모두 지우기</button>
+        <p id="delete-resume-msg" class="muted" role="status"></p>
+      </details>
     </section>
 
     <section id="detail-section" aria-labelledby="detail-title" hidden>
       <h2 id="detail-title">평가 결과</h2>
+      <p><button id="export-btn" type="button" class="secondary my-export">이 버전의 평가를 Markdown으로 내려받기</button></p>
       <div id="reviewer-filter" class="my-filter" role="group" aria-label="평가자별로 보기" hidden></div>
       <div class="my-detail">
         <div id="pages" class="my-pages"></div>
@@ -82,6 +89,12 @@
       <p class="muted">복구 코드가 있으면 다른 브라우저에서도 이 이력서와 평가를 열 수 있어요. 코드를 잃어버렸다면 새로 받으세요. 새로 받으면 예전 코드는 못 쓰게 돼요.</p>
       <button id="reissue-btn" type="button" class="secondary">복구 코드 새로 받기</button>
       <p id="reissue-msg" class="muted" role="status"></p>
+      <details class="my-danger">
+        <summary>내 데이터 모두 지우기</summary>
+        <p class="muted">내 이력서 전부와 받은 평가, 이 익명 계정이 서버에서 지워져요. 복구 코드도 더는 쓸 수 없어요. 내가 다른 사람에게 써 준 평가는 그 사람의 이력서에 남아요(누가 썼는지는 원래 보이지 않아요).</p>
+        <button id="delete-account-btn" type="button" class="danger">내 데이터 모두 지우기</button>
+        <p id="delete-account-msg" class="muted" role="status"></p>
+      </details>
     </section>
   </main>
   <script type="module" src="js/my.js"></script>

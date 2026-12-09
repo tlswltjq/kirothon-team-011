@@ -1,5 +1,6 @@
 package dev.kirothon.resume.user;
 
+import dev.kirothon.resume.resume.ResumeService;
 import dev.kirothon.resume.security.AnonTokenFilter;
 import dev.kirothon.resume.security.TokenHasher;
 import dev.kirothon.resume.web.ApiException;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -29,10 +31,12 @@ public class UserController {
 
     private final AnonUserRepository users;
     private final RecoveryService recovery;
+    private final ResumeService resumes;
 
-    public UserController(AnonUserRepository users, RecoveryService recovery) {
+    public UserController(AnonUserRepository users, RecoveryService recovery, ResumeService resumes) {
         this.users = users;
         this.recovery = recovery;
+        this.resumes = resumes;
     }
 
     public record CreateUserRequest(
@@ -82,7 +86,7 @@ public class UserController {
                     .sameSite("Strict").secure(http.isSecure()).path("/api/users/recover").build().toString());
         }
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        RecoveryService.Recovered r = recovery.recover(sid, request.code());
+        RecoveryService.Recovered r = recovery.recover(sid, request == null ? null : request.code());
         return ResponseEntity.ok(new RecoverResponse(r.token(), r.nickname()));
     }
 
@@ -95,6 +99,16 @@ public class UserController {
             throw ApiException.notFound();
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new RecoveryCodeResponse(code));
+    }
+
+    /**
+     * 내 데이터 지우기: 내 이력서(버전·이미지·가린 위치·초안 원본)와 그 이력서가 받은 평가, 내 익명 계정을 지운다.
+     * 내가 남에게 써 준 평가는 그 이력서 주인의 것이므로 남긴다(작성자 정보는 원래 주인에게 보이지 않는다).
+     */
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteMe(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user) {
+        resumes.deleteAccount(user.getId());
+        return ResponseEntity.noContent().build();
     }
 
     private static String recoveryHash(String code) {

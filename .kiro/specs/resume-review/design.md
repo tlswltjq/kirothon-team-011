@@ -89,6 +89,8 @@ sequenceDiagram
 | MyResumeController (미구현, 확장 작업 16) | v(no-1) ↔ v(no) 추출 텍스트 diff | `GET /api/my/resumes/{resumeId}/versions/{no}/diff` | 10.x |
 | MyResumeController | 변경 비교(주인 전용, no-store) | `GET /api/my/resumes/{id}/versions/{no}/diff` → {fromVersionNo, toVersionNo, added, removed, kept, noText, lines[{type: KEPT/REMOVED/ADDED, text}]}. 이전 버전이 없으면 409 `NO_PREVIOUS_VERSION` | 10.x |
 | MyResumeController | 수동 박스 마스킹 추가·삭제(초안만, 주인 전용) | `POST /api/my/resumes/{id}/versions/{no}/manual-masks` {page, x, y, w, h} / `DELETE .../manual-masks/{maskId}` → `OwnerVersionView` | 13.x |
+| MyResumeController | 이력서 삭제(주인 전용) | `DELETE /api/my/resumes/{id}` → 204 | 16.1, 16.2 |
+| UserController | 내 데이터 지우기 | `DELETE /api/users/me` → 204 | 16.3 |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
