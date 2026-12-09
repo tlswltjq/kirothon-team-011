@@ -33,10 +33,12 @@ public class UserController {
     private final RecoveryService recovery;
     private final ResumeService resumes;
     private final SignupLimiter signups;
+    private final RecoveryAddressLimiter recoveryAddresses;
 
     public UserController(AnonUserRepository users, RecoveryService recovery, ResumeService resumes,
-                          SignupLimiter signups) {
+                          SignupLimiter signups, RecoveryAddressLimiter recoveryAddresses) {
         this.signups = signups;
+        this.recoveryAddresses = recoveryAddresses;
         this.users = users;
         this.recovery = recovery;
         this.resumes = resumes;
@@ -94,8 +96,21 @@ public class UserController {
                     .sameSite("Strict").secure(http.isSecure()).path("/api/users/recover").build().toString());
         }
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        RecoveryService.Recovered r = recovery.recover(sid, request == null ? null : request.code());
-        return ResponseEntity.ok(new RecoverResponse(r.token(), r.nickname()));
+        // 쿠키를 지워 세션 잠금을 피하는 반복 시도는 주소 기준 상한으로 막는다.
+        String address = http.getRemoteAddr();
+        if (recoveryAddresses.isBlocked(address)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RECOVERY_RATE_LIMITED",
+                    "이 네트워크에서 복구 코드를 너무 많이 틀렸습니다. 한 시간 뒤 다시 시도하세요.");
+        }
+        try {
+            RecoveryService.Recovered r = recovery.recover(sid, request == null ? null : request.code());
+            return ResponseEntity.ok(new RecoverResponse(r.token(), r.nickname()));
+        } catch (ApiException e) {
+            if (e.status() == HttpStatus.UNAUTHORIZED) {
+                recoveryAddresses.recordFailure(address);
+            }
+            throw e;
+        }
     }
 
     /** 복구 코드를 새로 만든다. 이전 코드는 못 쓰게 된다. 코드가 없던(이전 버전에서 만든) 사용자도 여기서 받는다. */

@@ -99,6 +99,7 @@ sequenceDiagram
 | ReviewService | 성의 없는 총평 거르기 | 길이 검증 뒤 공백 제외 서로 다른 코드 포인트 수 < 5이면 `fields.summary` 400. `review.js`도 같은 기준으로 먼저 확인 | 31.x |
 | SignupLimiter | 계정 발급 상한 | `POST /api/users`에서 `getRemoteAddr()`(`server.forward-headers-strategy=native`로 사설 프록시의 X-Forwarded-For 반영)별 정시 구간 카운터(메모리, 최대 5만 주소). `app.signup.max-per-hour`(기본 120) 초과 시 429 `SIGNUP_RATE_LIMITED` | 22.x |
 | EmptyAccountCleaner | 빈 익명 계정 정리 | 6시간마다 `created_at < now-30일`이고 이력서·남긴 평가가 없는 계정을 500개까지 삭제. 계정마다 사용자 행 잠금 후 다시 확인(첫 업로드·제출과 직렬화). `EMPTY_ACCOUNT_MAX_AGE_DAYS` | 30.x |
+| RecoveryAddressLimiter | 복구 실패 주소 상한 | `POST /api/users/recover`에서 주소별 정시 구간 실패 수(메모리). `app.recovery.max-failures-per-hour`(기본 30)에 이르면 그 구간 동안 429 `RECOVERY_RATE_LIMITED`. 쿠키 기준 잠금(5회·10분)의 보완 | 14.3 |
 | OwnerReviewController | 새 평가 알림 | `GET /api/my/new-review-count` → {count}. `resume_version.reviews_seen_at`(null 허용)을 평가 목록 조회 때 갱신. 알림 이전 데이터는 `SchemaFixups`가 DB마다 한 번(`app_meta` 표식) 본 것으로 표시. 목록·상세 응답에 `newReviewCount` 추가 | 23.x |
 | MyResumeController | 평가 받기 멈춤(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/paused` {paused} → 204. `resume_version.paused_at`(null 허용). 후보 쿼리와 평가자용 `published()` 확인이 멈춘 버전을 제외 | 24.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |
