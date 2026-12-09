@@ -62,6 +62,7 @@ public class ResumeService {
     static final int MIN_MANUAL_SIDE_PX = 4;
     static final int MAX_MANUAL_PER_PAGE = 50;
     private static final float EPS = 0.01f;
+    private final java.util.concurrent.Semaphore diffSlots = new java.util.concurrent.Semaphore(2);
 
     private final ResumeRepository resumes;
     private final ResumeVersionRepository versions;
@@ -111,6 +112,8 @@ public class ResumeService {
         checkFile(pdf);
         Processed p = processor.process(pdf, List.of());
         return tx.execute(status -> {
+            // 처리하는 사이 계정이 지워졌으면 주인 없는 이력서를 만들지 않는다.
+            users.findByIdForUpdate(ownerId).orElseThrow(ResumeService::accountGone);
             Resume resume = resumes.save(new Resume(ownerId, t, role));
             ResumeVersion v = new ResumeVersion(resume.getId(), 1);
             storePreview(v, p, pdf);
@@ -217,6 +220,8 @@ public class ResumeService {
     /** 내 이력서를 모두 지우고 익명 계정도 지운다. 지운 뒤 토큰과 복구 코드는 더 이상 통하지 않는다. */
     public void deleteAccount(UUID ownerId) {
         tx.executeWithoutResult(status -> {
+            // 사용자 행을 먼저 잠가 진행 중인 첫 업로드(createResume)와 직렬화한다.
+            users.findByIdForUpdate(ownerId);
             for (Resume r : resumes.findByOwnerIdOrderByCreatedAtDesc(ownerId)) {
                 purge(ownerId, r.getId());
             }
@@ -233,6 +238,10 @@ public class ResumeService {
         List<UUID> ids = versions.findByResumeIdOrderByVersionNoAsc(resumeId).stream()
                 .map(ResumeVersion::getId).toList();
         if (!ids.isEmpty()) {
+            // rebuild·publish와 같은 순서(이력서 → 버전)로 잠근 뒤에 딸린 행을 지운다.
+            for (UUID id : ids) {
+                versions.findByIdForUpdate(id);
+            }
             annotations.deleteByVersions(ids);
             reviews.deleteByVersions(ids);
             for (UUID id : ids) {
@@ -256,7 +265,14 @@ public class ResumeService {
                 .reduce((first, second) -> second)
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_PREVIOUS_VERSION",
                         "비교할 이전 버전이 없습니다."));
-        LineDiff.Result r = LineDiff.diff(from.getExtractedText(), to.getExtractedText());
+        LineDiff.Result r;
+        // LCS 표가 수 MB를 쓰므로 동시에 몇 개만 계산한다.
+        diffSlots.acquireUninterruptibly();
+        try {
+            r = LineDiff.diff(from.getExtractedText(), to.getExtractedText());
+        } finally {
+            diffSlots.release();
+        }
         boolean noText = isBlank(from.getExtractedText()) || isBlank(to.getExtractedText());
         return new VersionDiff(from.getVersionNo(), to.getVersionNo(), r.added(), r.removed(), r.kept(), noText,
                 r.lines().stream().map(l -> new DiffLine(l.type().name(), l.text())).toList());
@@ -611,6 +627,10 @@ public class ResumeService {
                 warnings, v.getPreviewHash(), manualMasks, v.isNoText());
         return new OwnerVersionView(v.getStatus(), v.getExtractedText(), termList(v.getId()), preview,
                 v.getVersionNo(), v.getPublishedAt());
+    }
+
+    private static ApiException accountGone() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "익명 토큰이 없거나 올바르지 않습니다.");
     }
 
     private static ApiException alreadyPublished() {

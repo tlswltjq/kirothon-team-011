@@ -24,6 +24,7 @@ public class RecoveryService {
     static final int MAX_FAILURES = 5;
     static final Duration LOCK = Duration.ofMinutes(10);
     static final Duration ATTEMPT_TTL = Duration.ofDays(1);
+    static final long MAX_ATTEMPT_ROWS = 10_000;
 
     public record Recovered(String token, String nickname) {
     }
@@ -70,13 +71,16 @@ public class RecoveryService {
             return rateLimited();
         }
         Optional<AnonUser> user = code == null ? Optional.empty()
-                : users.findByRecoveryHash(TokenHasher.sha256Hex(code));
+                : users.findByRecoveryHashForUpdate(TokenHasher.sha256Hex(code));
         if (user.isEmpty()) {
-            if (a == null) {
+            // 쿠키 없이 반복하는 요청이 표를 끝없이 키우지 못하게, 표가 가득 차면 새 세션의 실패는 기록하지 않는다.
+            if (a == null && attempts.count() < MAX_ATTEMPT_ROWS) {
                 a = new RecoveryAttempt(sessionHash);
             }
-            a.recordFailure(now, MAX_FAILURES, LOCK);
-            attempts.saveAndFlush(a);
+            if (a != null) {
+                a.recordFailure(now, MAX_FAILURES, LOCK);
+                attempts.saveAndFlush(a);
+            }
             return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_RECOVERY_CODE", "복구 코드가 올바르지 않습니다.");
         }
         String token = TokenHasher.newToken();

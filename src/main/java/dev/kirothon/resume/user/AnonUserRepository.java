@@ -2,7 +2,9 @@ package dev.kirothon.resume.user;
 
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +14,16 @@ public interface AnonUserRepository extends JpaRepository<AnonUser, UUID> {
     Optional<AnonUser> findByTokenHash(String tokenHash);
 
     Optional<AnonUser> findByRecoveryHash(String recoveryHash);
+
+    /** 복구가 동시에 두 번 들어와도 토큰 교체가 하나씩 일어나도록 행을 잠근다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AnonUser u where u.recoveryHash = :hash")
+    Optional<AnonUser> findByRecoveryHashForUpdate(@Param("hash") String hash);
+
+    /** 업로드와 계정 삭제를 직렬화한다(삭제된 사용자에게 이력서가 생기지 않게). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AnonUser u where u.id = :id")
+    Optional<AnonUser> findByIdForUpdate(@Param("id") UUID id);
 
     Optional<AnonUser> findBySampleTrueAndNickname(String nickname);
 

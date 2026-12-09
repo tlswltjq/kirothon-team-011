@@ -9,7 +9,7 @@ import java.util.List;
  */
 public final class LineDiff {
     /** LCS 표 칸 수 상한. 넘으면 가운데 구간을 '전부 삭제 후 전부 추가'로 처리한다. */
-    static final long MAX_CELLS = 4_000_000L;
+    static final long MAX_CELLS = 1_000_000L;
 
     public enum Kind {
         KEPT, REMOVED, ADDED

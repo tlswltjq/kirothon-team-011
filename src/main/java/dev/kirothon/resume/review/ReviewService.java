@@ -170,6 +170,9 @@ public class ReviewService {
 
         try {
             tx.executeWithoutResult(status -> {
+                // 이력서 삭제(purge)와 직렬화: 잠근 뒤에도 버전이 게시 상태로 남아 있을 때만 저장한다.
+                resumes.findByIdForUpdate(owner.getId()).orElseThrow(ApiException::notFound);
+                published(versionId);
                 Review review = new Review(versionId, reviewerId, score, summary);
                 reviews.saveAndFlush(review);
                 List<Annotation> rows = new ArrayList<>();

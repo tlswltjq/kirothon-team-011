@@ -198,6 +198,7 @@ async function openResume(resumeId, autoOpen) {
   const seq = ++state.seq;
   state.resumeId = resumeId;
   state.versionNo = null;
+  resetLoaded();
   revokeBlobs();
   $('detail-section').hidden = true;
   mark('resume-list', null, (li) => li.getAttribute('data-id') === String(resumeId));
@@ -276,8 +277,16 @@ function activatePin(key) {
   }
 }
 
+function resetLoaded() {
+  state.version = null;
+  state.reviews = [];
+  state.wraps = [];
+  $('export-btn').disabled = true;
+}
+
 async function openVersion(resumeId, v) {
   const seq = ++state.seq;
+  resetLoaded();
   state.versionNo = v.versionNo;
   revokeBlobs();
   mark('version-list', null, (li) => li.getAttribute('data-no') === String(v.versionNo));
@@ -301,6 +310,7 @@ async function openVersion(resumeId, v) {
     state.version = v;
     state.wraps = wraps;
     state.filter = null;
+    $('export-btn').disabled = false;
     renderFilter();
     renderFiltered();
   } catch (e) {
