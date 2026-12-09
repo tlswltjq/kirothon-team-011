@@ -39,6 +39,10 @@ public class Review {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** 주인이 이 평가를 숨긴 시각(요구사항 19). 숨긴 평가는 평균과 평가 수에서 빠진다. */
+    @Column(name = "hidden_at")
+    private Instant hiddenAt;
+
     protected Review() {
     }
 
@@ -65,6 +69,10 @@ public class Review {
 
     public String getSummary() {
         return summary;
+    }
+
+    public boolean isHidden() {
+        return hiddenAt != null;
     }
 
     public boolean isSample() {

@@ -35,13 +35,14 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
             + "group by rv.reviewerId")
     List<Object[]> givenCounts(@Param("users") List<UUID> users);
 
-    @Query("select count(rv) from Review rv where rv.versionId = :versionId")
+    @Query("select count(rv) from Review rv where rv.versionId = :versionId and rv.hiddenAt is null")
     long countByVersion(@Param("versionId") UUID versionId);
 
-    @Query("select coalesce(sum(rv.totalScore), 0) from Review rv where rv.versionId = :versionId")
+    @Query("select coalesce(sum(rv.totalScore), 0) from Review rv where rv.versionId = :versionId "
+            + "and rv.hiddenAt is null")
     long sumScoreByVersion(@Param("versionId") UUID versionId);
 
-    @Query("select count(rv) from Review rv where rv.versionId in "
+    @Query("select count(rv) from Review rv where rv.hiddenAt is null and rv.versionId in "
             + "(select v.id from ResumeVersion v where v.resumeId = :resumeId)")
     long countByResume(@Param("resumeId") UUID resumeId);
 
@@ -53,6 +54,11 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Review rv where rv.versionId in :versionIds")
     int deleteByVersions(@Param("versionIds") List<UUID> versionIds);
+
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Review rv set rv.hiddenAt = :at where rv.id = :id")
+    int markHidden(@Param("id") UUID id, @Param("at") java.time.Instant at);
 
     /** 평균 총점(소수 둘째 자리 HALF_UP). 평가 0개면 null. */
     default BigDecimal averageScore(UUID versionId) {

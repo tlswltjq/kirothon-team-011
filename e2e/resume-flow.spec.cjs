@@ -423,6 +423,18 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await expect(page.locator('input[data-resolve="1-1"]')).toBeChecked();
   await expect(page.locator('input[data-resolve="1-2"]')).not.toBeChecked();
 
+  // 평가 숨기기: 평균이 바뀌고 그 평가자의 핀이 사라진다. 다시 보기로 되돌린다(요구사항 19).
+  await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
+  await page.locator('button[data-hide="3"]').click();
+  await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 3.00점');
+  await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평가 2개');
+  await expect(page.locator('#pin-progress')).toHaveText('핀 5개 중 1개 반영');
+  await expect(page.locator('.my-pin[data-key^="3-"]')).toHaveCount(0);
+  await expect(page.locator('#review-list li.my-hidden')).toContainText('숨긴 평가예요');
+  await page.locator('button[data-hide="3"]').click();
+  await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
+  await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
+
   // 내려받은 Markdown에 평가자별 총평·총점과 핀 체크리스트가 들어 있다.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-btn').click()]);
   expect(download.suggestedFilename()).toBe('resume-v1-reviews.md');
@@ -443,4 +455,36 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await page.locator('#delete-account-btn').click();
   await expect(page).toHaveURL(/index\.html|\/$/);
   expect(await page.evaluate(() => localStorage.getItem('anonToken'))).toBeNull();
+});
+
+test('375px 모바일: 새 화면(복구, 직접 가리기, 내 이력서의 삭제·필터·비교)에 가로 넘침이 없다', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 800 } })).newPage();
+  page.on('dialog', (d) => d.accept());
+  const noOverflow = async (label) => {
+    const w = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+    expect(w.s, `${label} 가로 넘침`).toBeLessThanOrEqual(w.c);
+  };
+  await page.goto('/recover.html');
+  await noOverflow('복구');
+  await page.goto('/');
+  await page.locator('#demo-btn').click();
+  await expect(page).toHaveURL(/my\.html/);
+  await expect(page.locator('#recovery-notice')).toBeVisible();
+  await expect(page.locator('#reviewer-filter')).toBeVisible();
+  await page.locator('#versions-section .my-danger summary').click();
+  await page.locator('#account-section .my-danger summary').click();
+  await noOverflow('내 이력서(복구 안내·필터·삭제 펼침)');
+
+  await page.goto('/upload.html');
+  await page.locator('#title').fill('모바일 확인');
+  await page.locator('#targetRole').fill('백엔드 개발자');
+  await page.locator('#file').setInputFiles(path.join(DEMO, 'owner-v2.pdf'));
+  await page.locator('#upload-btn').click();
+  await expect(page.locator('#preview-card')).toBeVisible();
+  await page.locator('#draw-toggle').click();
+  await page.locator('#manual-keyboard summary').click();
+  await page.locator('#mm-add').click();
+  await expect(page.locator('#manual-list li')).toHaveCount(1);
+  await noOverflow('업로드(직접 가리기 펼침, 박스 1개)');
+  await shot(page, '11-mobile-manual-mask');
 });

@@ -40,4 +40,13 @@ public class OwnerReviewController {
         service.resolvePin(user.getId(), resumeId, no, label, seq, request == null ? null : request.resolved());
         return ResponseEntity.noContent().build();
     }
+
+    /** 평가 숨기기·다시 보기. 주인 전용, 남의 이력서는 404. */
+    @PutMapping("/api/my/resumes/{resumeId}/versions/{no}/reviews/{label}/hidden")
+    public ResponseEntity<Void> hide(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                     @PathVariable UUID resumeId, @PathVariable int no, @PathVariable int label,
+                                     @RequestBody ReviewViews.HideRequest request) {
+        service.hideReview(user.getId(), resumeId, no, label, request == null ? null : request.hidden());
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -346,11 +346,12 @@ function renderFilter() {
 
 function renderFiltered() {
   const reviews = state.filter === null ? state.reviews : state.reviews.filter((r) => r.reviewerLabel === state.filter);
+  const shown = reviews.filter((r) => !r.hidden);
   for (const wrap of state.wraps) clear(wrap);
   clear($('pin-list'));
   clear($('review-list'));
-  renderPins(state.wraps, reviews);
-  renderPinList(reviews);
+  renderPins(state.wraps, shown);
+  renderPinList(shown);
   renderReviews(reviews);
 }
 
@@ -457,7 +458,7 @@ function renderPinList(reviews) {
 }
 
 function renderProgress() {
-  const all = state.reviews.flatMap((r) => r.pins);
+  const all = state.reviews.filter((r) => !r.hidden).flatMap((r) => r.pins);
   const done = all.filter((p) => p.resolved).length;
   const node = $('pin-progress');
   node.hidden = all.length === 0;
@@ -492,10 +493,38 @@ function renderReviews(reviews) {
       el('span', { text: `평가자 ${r.reviewerLabel}`, cls: 'my-score' }),
       el('span', { text: ` · 총점 ${r.totalScore}점` , cls: 'my-score' }));
     if (r.sample) head.appendChild(el('span', { text: '샘플', cls: 'my-badge my-sample' }));
-    ul.appendChild(el('li', {},
+    if (r.hidden) head.appendChild(el('span', { text: '숨김', cls: 'my-badge my-hiddenbadge' }));
+    // 평가 숨기기(요구사항 19): 평균과 핀 표시에서 빼고 내용은 접어 둔다. 지우지는 않는다.
+    const toggle = el('button', {
+      text: r.hidden ? '다시 보기' : '이 평가 숨기기',
+      cls: 'secondary my-hidebtn',
+      attrs: { type: 'button', 'data-hide': r.reviewerLabel },
+    });
+    toggle.addEventListener('click', () => setHidden(r, !r.hidden, toggle));
+    const li = el('li', { cls: r.hidden ? 'my-hidden' : '' },
       head,
-      el('div', { text: fmtTime(r.createdAt), cls: 'my-time' }),
-      el('p', { text: r.summary, cls: 'my-summary' })));
+      el('div', { text: fmtTime(r.createdAt), cls: 'my-time' }));
+    if (r.hidden) li.appendChild(el('p', { text: '숨긴 평가예요. 평균 점수와 핀 표시에서 빠져 있어요.', cls: 'muted' }));
+    else li.appendChild(el('p', { text: r.summary, cls: 'my-summary' }));
+    li.appendChild(toggle);
+    ul.appendChild(li);
+  }
+}
+
+async function setHidden(r, hidden, btn) {
+  btn.disabled = true;
+  try {
+    await api(`/api/my/resumes/${encodeURIComponent(state.resumeId)}/versions/${encodeURIComponent(state.versionNo)}/reviews/${r.reviewerLabel}/hidden`,
+      { method: 'PUT', body: { hidden } });
+    // 평균과 평가 수가 바뀌므로 버전 목록·추이·상세를 다시 불러온다.
+    const resumeId = state.resumeId;
+    const no = state.versionNo;
+    await openResume(resumeId, false);
+    const v = (state.versions || []).find((x) => x.versionNo === no);
+    if (v) await openVersion(resumeId, v);
+  } catch (e) {
+    btn.disabled = false;
+    setStatus(`바꾸지 못했어요. ${errorText(e)}`);
   }
 }
 
@@ -532,7 +561,7 @@ $('reissue-btn').addEventListener('click', async () => {
 
 function buildMarkdown() {
   const v = state.version;
-  const reviews = [...state.reviews].sort((a, b) => a.reviewerLabel - b.reviewerLabel);
+  const reviews = state.reviews.filter((r) => !r.hidden).sort((a, b) => a.reviewerLabel - b.reviewerLabel);
   const oneLine = (t) => String(t).replace(/\s*\n\s*/g, ' ').trim();
   const lines = [
     `# ${state.title || '이력서'} v${v.versionNo} 평가`,

@@ -260,7 +260,7 @@ public class ReviewService {
         for (int i = 0; i < ordered.size(); i++) {
             Review rv = ordered.get(i);
             out.add(new OwnerReviewView(i + 1, rv.getTotalScore(), rv.getSummary(), rv.getCreatedAt(),
-                    rv.isSample(), pinsByReview.getOrDefault(rv.getId(), List.of())));
+                    rv.isSample(), rv.isHidden(), pinsByReview.getOrDefault(rv.getId(), List.of())));
         }
         Collections.reverse(out);
         return out;
@@ -281,5 +281,22 @@ public class ReviewService {
         if (annotations.markResolved(reviewId, seq, resolved ? java.time.Instant.now() : null) != 1) {
             throw ApiException.notFound();
         }
+    }
+
+    /**
+     * 주인이 평가 하나를 숨기거나 다시 보인다(요구사항 19). 숨긴 평가는 평균·평가 수에서 빠지지만 지워지지는 않고,
+     * 평가자의 중복 제출 금지와 fair 노출 계산에는 그대로 남는다(숨겨서 노출을 늘릴 수 없다).
+     */
+    public void hideReview(UUID ownerId, UUID resumeId, int no, int reviewerLabel, Boolean hidden) {
+        Resume r = resumes.findByIdAndOwnerId(resumeId, ownerId).orElseThrow(ApiException::notFound);
+        ResumeVersion v = versions.findByResumeIdAndVersionNo(r.getId(), no).orElseThrow(ApiException::notFound);
+        if (hidden == null) {
+            throw validation(Map.of("hidden", "hidden은 true 또는 false여야 합니다."));
+        }
+        List<Review> ordered = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
+        if (reviewerLabel < 1 || reviewerLabel > ordered.size()) {
+            throw ApiException.notFound();
+        }
+        reviews.markHidden(ordered.get(reviewerLabel - 1).getId(), hidden ? java.time.Instant.now() : null);
     }
 }

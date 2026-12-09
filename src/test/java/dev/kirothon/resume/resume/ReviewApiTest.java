@@ -574,7 +574,7 @@ class ReviewApiTest {
         assertThat((Object) JsonPath.read(body, "$[1].sample")).isEqualTo(false);
         assertThat((Object) JsonPath.read(body, "$[1].createdAt")).isNotNull();
         assertThat(JsonPath.<java.util.Map<String, Object>>read(body, "$[0]").keySet())
-                .containsExactlyInAnyOrder("reviewerLabel", "totalScore", "summary", "createdAt", "sample", "pins");
+                .containsExactlyInAnyOrder("reviewerLabel", "totalScore", "summary", "createdAt", "sample", "hidden", "pins");
         List<String> forbidden = new ArrayList<>(jdbc.queryForList("select nickname from anon_user", String.class));
         forbidden.addAll(jdbc.queryForList("select cast(id as varchar) from anon_user", String.class));
         forbidden.addAll(jdbc.queryForList("select token_hash from anon_user", String.class));
@@ -712,5 +712,66 @@ class ReviewApiTest {
                 .isEqualTo(400);
         assertThat(jdbc.queryForObject("select count(*) from annotation where resolved_at is not null",
                 Integer.class)).isZero();
+    }
+
+    // ---------- 19: 평가 숨기기 ----------
+
+    @Test
+    void req19_hiddenReviewLeavesAverageAndCountButStaysListedAndBlocksResubmit() throws Exception {
+        String owner = token();
+        String kind = token();
+        String rude = token();
+        Pub p = publishedResume(owner, "hide");
+        review(kind, p, 5);
+        review(rude, p, 1);
+        String base = "/api/my/resumes/" + p.resumeId();
+        String detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(((Number) JsonPath.read(detail, "$.versions[0].averageScore")).doubleValue()).isEqualTo(3.0);
+
+        assertThat(mvc.perform(put(base + "/versions/1/reviews/2/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}")).andReturn()
+                .getResponse().getStatus()).isEqualTo(204);
+        detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(((Number) JsonPath.read(detail, "$.versions[0].averageScore")).doubleValue()).isEqualTo(5.0);
+        assertThat((Integer) JsonPath.read(detail, "$.versions[0].reviewCount")).isEqualTo(1);
+        // 목록에는 남고 hidden으로 표시된다(최신순이라 라벨 2가 먼저).
+        String list = mvc.perform(get(base + "/versions/1/reviews").header("X-Anon-Token", owner)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat((Integer) JsonPath.read(list, "$.length()")).isEqualTo(2);
+        assertThat((Boolean) JsonPath.read(list, "$[0].hidden")).isTrue();
+        assertThat((Integer) JsonPath.read(list, "$[0].reviewerLabel")).isEqualTo(2);
+        assertThat((Boolean) JsonPath.read(list, "$[1].hidden")).isFalse();
+        // 숨겨진 평가자는 같은 버전에 다시 제출할 수 없다.
+        assertThat(submit(rude, p.versionId(), body(1, SUMMARY, "[]")).getResponse().getStatus()).isEqualTo(409);
+
+        assertThat(mvc.perform(put(base + "/versions/1/reviews/2/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":false}")).andReturn()
+                .getResponse().getStatus()).isEqualTo(204);
+        detail = mvc.perform(get(base).header("X-Anon-Token", owner)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(((Number) JsonPath.read(detail, "$.versions[0].averageScore")).doubleValue()).isEqualTo(3.0);
+    }
+
+    @Test
+    void req19_hideIsOwnerOnlyAndValidates() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "hide2");
+        review(rater, p, 2);
+        String url = "/api/my/resumes/" + p.resumeId() + "/versions/1/reviews/";
+        String ok = "{\"hidden\":true}";
+        assertThat(mvc.perform(put(url + "1/hidden").header("X-Anon-Token", rater)
+                .contentType(MediaType.APPLICATION_JSON).content(ok)).andReturn().getResponse().getStatus())
+                .isEqualTo(404);
+        assertThat(mvc.perform(put(url + "2/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content(ok)).andReturn().getResponse().getStatus())
+                .isEqualTo(404);
+        assertThat(mvc.perform(put(url + "1/hidden").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus())
+                .isEqualTo(400);
+        assertThat(jdbc.queryForObject("select count(*) from review where hidden_at is not null", Integer.class))
+                .isZero();
     }
 }

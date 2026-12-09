@@ -20,6 +20,9 @@ public final class ReviewViews {
     public record ReviewRequest(Double totalScore, String summary, List<PinRequest> pins) {
     }
 
+    public record HideRequest(Boolean hidden) {
+    }
+
     public record ResolveRequest(Boolean resolved) {
     }
 
@@ -28,6 +31,6 @@ public final class ReviewViews {
 
     /** 주인용: 평가자 id·닉네임·토큰 없이 라벨(제출 순서)만. */
     public record OwnerReviewView(int reviewerLabel, int totalScore, String summary, Instant createdAt,
-                                  boolean sample, List<PinView> pins) {
+                                  boolean sample, boolean hidden, List<PinView> pins) {
     }
 }

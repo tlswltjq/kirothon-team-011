@@ -92,6 +92,7 @@ sequenceDiagram
 | MyResumeController | 이력서 삭제(주인 전용) | `DELETE /api/my/resumes/{id}` → 204 | 16.1, 16.2 |
 | UserController | 내 데이터 지우기 | `DELETE /api/users/me` → 204 | 16.3 |
 | OwnerReviewController | 핀 반영 표시(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/pins/{label}/{seq}` {resolved} → 204. `annotation.resolved_at`(null 허용) | 18.x |
+| OwnerReviewController | 평가 숨기기(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/reviews/{label}/hidden` {hidden} → 204. `review.hidden_at`(null 허용). 평균·평가 수 쿼리는 `hidden_at is null`만 집계, 중복 제출·fair 계산은 숨김과 무관 | 19.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
