@@ -16,6 +16,7 @@ services:
       SPRING_PROFILES_ACTIVE: demo
       # 평가 대상 노출 방식: uniform(기본) 또는 fair
       REVIEW_QUEUE_MODE: ${REVIEW_QUEUE_MODE:-uniform}
+      REVIEW_MAX_PER_HOUR: ${REVIEW_MAX_PER_HOUR:-30}
     volumes:
       - data:/data
     read_only: true

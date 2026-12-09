@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     boolean existsByVersionIdAndReviewerId(UUID versionId, UUID reviewerId);
 
+    long countByReviewerIdAndCreatedAtAfter(UUID reviewerId, java.time.Instant after);
+
     /** 내가 남긴 평가 최신 50개(요구사항 20). */
     List<Review> findTop50ByReviewerIdOrderByCreatedAtDescIdDesc(UUID reviewerId);
 

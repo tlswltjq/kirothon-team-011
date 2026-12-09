@@ -44,11 +44,17 @@ public class ReviewService {
     private final RandomPicker picker;
     private final TransactionTemplate tx;
     private final String queueMode;
+    private final int maxPerHour;
 
     public ReviewService(ReviewRepository reviews, AnnotationRepository annotations, ResumeRepository resumes,
                          ResumeVersionRepository versions, PageImageRepository images, RandomPicker picker,
                          PlatformTransactionManager txManager,
-                         @Value("${app.review-queue.mode:uniform}") String queueMode) {
+                         @Value("${app.review-queue.mode:uniform}") String queueMode,
+                         @Value("${app.review.max-per-hour:30}") int maxPerHour) {
+        if (maxPerHour < 1) {
+            throw new IllegalArgumentException("app.review.max-per-hour must be at least 1");
+        }
+        this.maxPerHour = maxPerHour;
         String mode = queueMode == null ? "" : queueMode.strip().toLowerCase(java.util.Locale.ROOT);
         if (!mode.equals(MODE_UNIFORM) && !mode.equals(MODE_FAIR)) {
             throw new IllegalArgumentException("app.review-queue.mode must be uniform or fair");
@@ -166,6 +172,13 @@ public class ReviewService {
         }
         if (reviews.existsByVersionIdAndReviewerId(versionId, reviewerId)) {
             throw duplicate();
+        }
+        // 도배 방지(요구사항 21): 한 익명 사용자가 한 시간에 남길 수 있는 평가 수를 제한한다.
+        // 동시 제출이 한두 건 넘칠 수 있는 느슨한 상한이다.
+        if (reviews.countByReviewerIdAndCreatedAtAfter(reviewerId,
+                java.time.Instant.now().minus(java.time.Duration.ofHours(1))) >= maxPerHour) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REVIEW_RATE_LIMITED",
+                    "한 시간에 남길 수 있는 평가 수를 넘었습니다. 잠시 뒤 다시 시도해 주세요.");
         }
 
         try {

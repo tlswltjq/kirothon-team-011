@@ -94,6 +94,7 @@ sequenceDiagram
 | OwnerReviewController | 핀 반영 표시(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/pins/{label}/{seq}` {resolved} → 204. `annotation.resolved_at`(null 허용) | 18.x |
 | OwnerReviewController | 평가 숨기기(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/reviews/{label}/hidden` {hidden} → 204. `review.hidden_at`(null 허용). 평균·평가 수 쿼리는 `hidden_at is null`만 집계, 중복 제출·fair 계산은 숨김과 무관 | 19.x |
 | ReviewController | 내가 남긴 평가(평가자 본인) | `GET /api/my/reviews` → [{createdAt,totalScore,summary,pinCount,resolvedCount}] 최신 50개. 이력서·버전 식별자와 숨김 여부는 응답에 없음 | 20.x |
+| ReviewService | 평가 도배 방지 | 제출 전 `countByReviewerIdAndCreatedAtAfter(now-1h) >= app.review.max-per-hour(기본 30)`이면 429 `REVIEW_RATE_LIMITED`. 잠금 없는 느슨한 상한 | 21.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
