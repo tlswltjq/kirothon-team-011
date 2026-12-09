@@ -105,3 +105,12 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 .my-danger summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--err); }
 .my-danger button { width: auto; }
 .my-export { width: auto; }
+
+/* 핀 반영 표시(요구사항 18) */
+.my-progress { margin: 0 0 8px; font-weight: 700; }
+.my-resolve { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; font-weight: 400; }
+.my-resolve input { width: 22px; height: 22px; accent-color: var(--ok); }
+.my-pinlist li.my-resolved .my-pinitem { background: #F1F8F3; border-color: #A8DCB9; color: var(--muted); }
+.my-pinlist li.my-resolved .my-pinitem > span:last-child { text-decoration: line-through; }
+.my-pin.my-pin-done { opacity: .45; }
+.my-pin.my-pin-done.my-pin-active { opacity: 1; }

@@ -413,6 +413,16 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await expect(page.locator('#detail-title')).toContainText('v1');
   await expect(page.locator('#review-list > li')).toHaveCount(3);
 
+  // 핀 반영 표시: 체크하면 진행 수가 바뀌고 새로 고쳐도 남는다(요구사항 18).
+  await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 0개 반영');
+  await page.locator('input[data-resolve="1-1"]').check();
+  await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
+  await expect(page.locator('.my-pin[data-key="1-1"]')).toHaveClass(/my-pin-done/);
+  await page.reload();
+  await expect(page.locator('#pin-progress')).toHaveText('핀 7개 중 1개 반영');
+  await expect(page.locator('input[data-resolve="1-1"]')).toBeChecked();
+  await expect(page.locator('input[data-resolve="1-2"]')).not.toBeChecked();
+
   // 내려받은 Markdown에 평가자별 총평·총점과 핀 체크리스트가 들어 있다.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export-btn').click()]);
   expect(download.suggestedFilename()).toBe('resume-v1-reviews.md');
@@ -420,8 +430,8 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   expect(md).toContain('# 백엔드 개발자 이력서 (샘플) v1 평가');
   expect(md).toContain('평가 3개, 평균 2.67점');
   expect(md).toContain('## 평가자 1 · 총점 3/5 (샘플)');
-  expect(md).toMatch(/- \[ \] \*\*1-1\*\* \(1쪽, 가로 50% · 세로 9%\) 경력 요약이 너무 깁니다/);
-  expect((md.match(/^- \[ \] /gm) || []).length).toBe(7);
+  expect(md).toMatch(/- \[x\] \*\*1-1\*\* \(1쪽, 가로 50% · 세로 9%\) 경력 요약이 너무 깁니다/);
+  expect((md.match(/^- \[ \] /gm) || []).length).toBe(6);
 
   // 이력서 지우기: 목록이 비고 빈 상태가 나온다.
   await page.locator('#versions-section .my-danger summary').click();

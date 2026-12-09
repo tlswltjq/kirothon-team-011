@@ -9,6 +9,8 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,5 +29,15 @@ public class OwnerReviewController {
             @PathVariable UUID resumeId, @PathVariable int no) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(service.ownerReviews(user.getId(), resumeId, no));
+    }
+
+    /** 핀을 '반영했어요'로 표시하거나 푼다. 주인 전용, 남의 이력서는 404. */
+    @PutMapping("/api/my/resumes/{resumeId}/versions/{no}/pins/{label}/{seq}")
+    public ResponseEntity<Void> resolve(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                        @PathVariable UUID resumeId, @PathVariable int no,
+                                        @PathVariable int label, @PathVariable int seq,
+                                        @RequestBody ReviewViews.ResolveRequest request) {
+        service.resolvePin(user.getId(), resumeId, no, label, seq, request == null ? null : request.resolved());
+        return ResponseEntity.noContent().build();
     }
 }

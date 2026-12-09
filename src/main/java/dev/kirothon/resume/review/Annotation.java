@@ -41,6 +41,10 @@ public class Annotation {
     @Column(nullable = false, length = 500)
     private String comment;
 
+    /** 주인이 '반영했어요'로 표시한 시각(요구사항 18). 표시 전이면 null. 평가자에게는 보이지 않는다. */
+    @Column(name = "resolved_at")
+    private java.time.Instant resolvedAt;
+
     protected Annotation() {
     }
 
@@ -51,6 +55,10 @@ public class Annotation {
         this.x = x;
         this.y = y;
         this.comment = comment;
+    }
+
+    public boolean isResolved() {
+        return resolvedAt != null;
     }
 
     public UUID getReviewId() {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -653,5 +654,63 @@ class ReviewApiTest {
                 .isEqualTo(401);
         assertThat(mvc.perform(get("/api/review-queue/next")).andReturn().getResponse().getStatus())
                 .isEqualTo(401);
+    }
+
+    // ---------- 18: 핀 반영 표시 ----------
+
+    @Test
+    void req18_ownerMarksPinResolvedAndUnresolved() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "resolve");
+        assertThat(submit(rater, p.versionId(), body(4, SUMMARY,
+                "[" + pin(1, 0.2, 0.2, "첫 핀") + "," + pin(1, 0.4, 0.4, "둘째 핀") + "]")).getResponse().getStatus())
+                .isEqualTo(201);
+        String base = "/api/my/resumes/" + p.resumeId() + "/versions/1";
+        String list = mvc.perform(get(base + "/reviews").header("X-Anon-Token", owner)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(list, "$[0].pins[0].resolved")).isFalse();
+
+        assertThat(mvc.perform(put(base + "/pins/1/2").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":true}")).andReturn()
+                .getResponse().getStatus()).isEqualTo(204);
+        list = mvc.perform(get(base + "/reviews").header("X-Anon-Token", owner)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(list, "$[0].pins[0].resolved")).isFalse();
+        assertThat((Boolean) JsonPath.read(list, "$[0].pins[1].resolved")).isTrue();
+
+        assertThat(mvc.perform(put(base + "/pins/1/2").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"resolved\":false}")).andReturn()
+                .getResponse().getStatus()).isEqualTo(204);
+        list = mvc.perform(get(base + "/reviews").header("X-Anon-Token", owner)).andReturn()
+                .getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(list, "$[0].pins[1].resolved")).isFalse();
+    }
+
+    @Test
+    void req18_resolveIsOwnerOnlyAndValidatesTarget() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "resolve2");
+        assertThat(submit(rater, p.versionId(), body(4, SUMMARY, "[" + pin(1, 0.2, 0.2, "첫 핀") + "]"))
+                .getResponse().getStatus()).isEqualTo(201);
+        String base = "/api/my/resumes/" + p.resumeId() + "/versions/1";
+        String ok = "{\"resolved\":true}";
+        // 평가자 본인도, 토큰 없는 요청도 바꿀 수 없다.
+        assertThat(mvc.perform(put(base + "/pins/1/1").header("X-Anon-Token", rater)
+                .contentType(MediaType.APPLICATION_JSON).content(ok)).andReturn().getResponse().getStatus())
+                .isEqualTo(404);
+        assertThat(mvc.perform(put(base + "/pins/1/1").contentType(MediaType.APPLICATION_JSON).content(ok))
+                .andReturn().getResponse().getStatus()).isEqualTo(401);
+        for (String bad : new String[] {"/pins/2/1", "/pins/0/1", "/pins/1/9", "/pins/1/0", "/pins/x/1"}) {
+            assertThat(mvc.perform(put(base + bad).header("X-Anon-Token", owner)
+                    .contentType(MediaType.APPLICATION_JSON).content(ok)).andReturn().getResponse().getStatus())
+                    .as(bad).isEqualTo(404);
+        }
+        assertThat(mvc.perform(put(base + "/pins/1/1").header("X-Anon-Token", owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus())
+                .isEqualTo(400);
+        assertThat(jdbc.queryForObject("select count(*) from annotation where resolved_at is not null",
+                Integer.class)).isZero();
     }
 }

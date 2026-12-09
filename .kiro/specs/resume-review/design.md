@@ -91,6 +91,7 @@ sequenceDiagram
 | MyResumeController | 수동 박스 마스킹 추가·삭제(초안만, 주인 전용) | `POST /api/my/resumes/{id}/versions/{no}/manual-masks` {page, x, y, w, h} / `DELETE .../manual-masks/{maskId}` → `OwnerVersionView` | 13.x |
 | MyResumeController | 이력서 삭제(주인 전용) | `DELETE /api/my/resumes/{id}` → 204 | 16.1, 16.2 |
 | UserController | 내 데이터 지우기 | `DELETE /api/users/me` → 204 | 16.3 |
+| OwnerReviewController | 핀 반영 표시(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/pins/{label}/{seq}` {resolved} → 204. `annotation.resolved_at`(null 허용) | 18.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 노출 방식 안내 | `GET /api/review-queue/policy` → {mode: uniform/fair} | 15.5 |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |

@@ -405,7 +405,7 @@ function renderPins(wraps, reviews) {
       const key = `${r.reviewerLabel}-${p.seq}`;
       const pin = el('button', {
         text: key,
-        cls: 'my-pin',
+        cls: 'my-pin' + (p.resolved ? ' my-pin-done' : ''),
         attrs: {
           type: 'button', 'data-key': key, title: p.comment,
           'aria-label': `평가자 ${r.reviewerLabel}의 ${p.seq}번 핀, ${p.page}쪽`,
@@ -426,6 +426,7 @@ function renderPinList(reviews) {
   for (const r of reviews) for (const p of r.pins) rows.push({ r, p });
   rows.sort((a, b) => a.r.reviewerLabel - b.r.reviewerLabel || a.p.seq - b.p.seq);
   $('pin-empty').hidden = rows.length > 0;
+  renderProgress();
   for (const { r, p } of rows) {
     const key = `${r.reviewerLabel}-${p.seq}`;
     const chip = el('span', { text: key, cls: 'my-chip' });
@@ -435,7 +436,40 @@ function renderPinList(reviews) {
       el('span', { text: `평가자 ${r.reviewerLabel} · ${p.page}쪽 · 핀 ${p.seq}`, cls: 'my-pinmeta' }),
       el('span', { text: p.comment }));
     btn.addEventListener('click', () => activatePin(key));
-    ul.appendChild(el('li', {}, btn));
+    // 반영 표시(요구사항 18): 나만 보는 체크. 평가자에게는 보이지 않는다.
+    const box = el('input', { attrs: { type: 'checkbox', 'data-resolve': key } });
+    box.checked = !!p.resolved;
+    box.addEventListener('change', () => toggleResolved(r, p, box));
+    const li = el('li', { cls: p.resolved ? 'my-resolved' : '' }, btn,
+      el('label', { cls: 'my-resolve' }, box, el('span', { text: '반영했어요' })));
+    ul.appendChild(li);
+  }
+}
+
+function renderProgress() {
+  const all = state.reviews.flatMap((r) => r.pins);
+  const done = all.filter((p) => p.resolved).length;
+  const node = $('pin-progress');
+  node.hidden = all.length === 0;
+  node.textContent = `핀 ${all.length}개 중 ${done}개 반영`;
+}
+
+async function toggleResolved(r, p, box) {
+  const want = box.checked;
+  box.disabled = true;
+  try {
+    await api(`/api/my/resumes/${encodeURIComponent(state.resumeId)}/versions/${encodeURIComponent(state.versionNo)}/pins/${r.reviewerLabel}/${p.seq}`,
+      { method: 'PUT', body: { resolved: want } });
+    p.resolved = want;
+    box.closest('li').classList.toggle('my-resolved', want);
+    const pin = document.querySelector(`.my-pin[data-key="${r.reviewerLabel}-${p.seq}"]`);
+    if (pin) pin.classList.toggle('my-pin-done', want);
+    renderProgress();
+  } catch (e) {
+    box.checked = !want;
+    setStatus(`반영 표시를 저장하지 못했어요. ${errorText(e)}`);
+  } finally {
+    box.disabled = false;
   }
 }
 
@@ -505,7 +539,7 @@ function buildMarkdown() {
     lines.push(...String(r.summary).split('\n').map((l) => `> ${l}`), '');
     const pins = [...r.pins].sort((a, b) => a.seq - b.seq);
     for (const p of pins) {
-      lines.push(`- [ ] **${r.reviewerLabel}-${p.seq}** (${p.page}쪽, 가로 ${Math.round(p.x * 100)}% · 세로 ${Math.round(p.y * 100)}%) ${oneLine(p.comment)}`);
+      lines.push(`- [${p.resolved ? 'x' : ' '}] **${r.reviewerLabel}-${p.seq}** (${p.page}쪽, 가로 ${Math.round(p.x * 100)}% · 세로 ${Math.round(p.y * 100)}%) ${oneLine(p.comment)}`);
     }
     if (pins.length) lines.push('');
   }

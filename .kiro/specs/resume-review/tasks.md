@@ -119,6 +119,12 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - 테스트: `DeleteApiTest` 5개, E2E 1개(내려받은 파일 내용, 삭제 후 빈 상태, 계정 삭제 후 토큰 제거)
   - _요구사항: 16.1, 16.2, 16.3, 16.4, 17.1_
 
+- [x] 19. 확장 6: 핀 반영 표시 (2026-12-09 구현)
+  - `annotation.resolved_at`, `ReviewService.resolvePin`, `PUT .../pins/{label}/{seq}`, `PinView.resolved`
+  - 화면: 핀 목록의 '반영했어요' 체크, 진행 수(`#pin-progress`), 반영한 핀은 이미지 위에서 흐리게, Markdown 내려받기의 `[x]`
+  - 테스트: `ReviewApiTest.req18_*` 2개, E2E(체크 후 새로 고침 유지, Markdown 체크 상태)
+  - _요구사항: 18.1, 18.2, 18.3_
+
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 
 화면 요구사항 번호가 직접 대응하지 않는 항목은 `ux-flow 절 번호`로 적었다. 코드 존재는 `src/main/resources/static/`을 grep으로 확인했다.

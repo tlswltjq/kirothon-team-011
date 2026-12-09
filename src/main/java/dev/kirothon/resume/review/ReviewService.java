@@ -252,7 +252,7 @@ public class ReviewService {
                 .findByReviewIdInOrderByReviewIdAscSeqAsc(ordered.stream().map(Review::getId).toList()).stream()
                 .collect(Collectors.groupingBy(Annotation::getReviewId, LinkedHashMap::new,
                         Collectors.mapping(a -> new PinView(a.getSeq(), a.getPageNo(), a.getX(), a.getY(),
-                                a.getComment()), Collectors.toList())));
+                                a.getComment(), a.isResolved()), Collectors.toList())));
         List<OwnerReviewView> out = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
             Review rv = ordered.get(i);
@@ -261,5 +261,22 @@ public class ReviewService {
         }
         Collections.reverse(out);
         return out;
+    }
+
+    /** 주인이 핀을 '반영함'으로 표시하거나 푼다(요구사항 18). 라벨은 버전 안 제출 순서(1..). */
+    public void resolvePin(UUID ownerId, UUID resumeId, int no, int reviewerLabel, int seq, Boolean resolved) {
+        Resume r = resumes.findByIdAndOwnerId(resumeId, ownerId).orElseThrow(ApiException::notFound);
+        ResumeVersion v = versions.findByResumeIdAndVersionNo(r.getId(), no).orElseThrow(ApiException::notFound);
+        if (resolved == null) {
+            throw validation(Map.of("resolved", "resolved는 true 또는 false여야 합니다."));
+        }
+        List<Review> ordered = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
+        if (reviewerLabel < 1 || reviewerLabel > ordered.size()) {
+            throw ApiException.notFound();
+        }
+        UUID reviewId = ordered.get(reviewerLabel - 1).getId();
+        if (annotations.markResolved(reviewId, seq, resolved ? java.time.Instant.now() : null) != 1) {
+            throw ApiException.notFound();
+        }
     }
 }

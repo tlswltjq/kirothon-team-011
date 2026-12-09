@@ -20,7 +20,10 @@ public final class ReviewViews {
     public record ReviewRequest(Double totalScore, String summary, List<PinRequest> pins) {
     }
 
-    public record PinView(int seq, int page, double x, double y, String comment) {
+    public record ResolveRequest(Boolean resolved) {
+    }
+
+    public record PinView(int seq, int page, double x, double y, String comment, boolean resolved) {
     }
 
     /** 주인용: 평가자 id·닉네임·토큰 없이 라벨(제출 순서)만. */
