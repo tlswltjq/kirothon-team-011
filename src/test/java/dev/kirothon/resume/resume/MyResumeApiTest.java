@@ -52,6 +52,8 @@ class MyResumeApiTest {
     DraftSourceCleaner cleaner;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    org.springframework.transaction.PlatformTransactionManager txManager;
 
     record Up(String resumeId, int versionNo, String hash, UUID versionId) {
     }
@@ -584,6 +586,43 @@ class MyResumeApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.version.preview.counts.ADDRESS").value(2))
                 .andExpect(jsonPath("$.version.preview.counts.IDNUM").value(0));
+    }
+
+    /** 다른 트랜잭션이 이력서 행을 쥐고 있으면 실제 잠금 대기 시간 초과가 500이 아니라 503 BUSY로 나간다. */
+    @Test
+    void lockWaitTimeoutOnAHeldResumeRowAnswers503Busy() throws Exception {
+        String token = newToken();
+        String rid = JsonPath.read(mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.resumeId");
+        java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        Thread holder = new Thread(() -> new org.springframework.transaction.support.TransactionTemplate(txManager)
+                .executeWithoutResult(st -> {
+                    resumes.findByIdForUpdate(UUID.fromString(rid));
+                    held.countDown();
+                    try {
+                        release.await(30, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+        holder.start();
+        try {
+            assertThat(held.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            mvc.perform(put("/api/my/resumes/" + rid).header("X-Anon-Token", token)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"새 제목\",\"targetRole\":\"백엔드\"}"))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("BUSY"))
+                    .andExpect(header().exists("Retry-After"));
+        } finally {
+            release.countDown();
+            holder.join(10_000);
+        }
+        // 잠금이 풀리면 같은 요청이 성공한다.
+        mvc.perform(put("/api/my/resumes/" + rid).header("X-Anon-Token", token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"새 제목\",\"targetRole\":\"백엔드\"}"))
+                .andExpect(status().isNoContent());
     }
 
     @Test
