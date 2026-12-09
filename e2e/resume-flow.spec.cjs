@@ -607,6 +607,8 @@ test('375px 모바일: 새 화면(복구, 직접 가리기, 평가하기, 내 �
   };
   await page.goto('/recover.html');
   await noOverflow('복구');
+  await page.goto('/privacy.html');
+  await noOverflow('개인정보 안내');
   await page.goto('/');
   await page.locator('#demo-btn').click();
   await expect(page).toHaveURL(/my\.html/);
@@ -651,6 +653,14 @@ test('접근성 자동 점검(axe): 주요 화면에 심각·중대 위반이 �
   await check('랜딩');
   await page.goto('/recover.html');
   await check('복구');
+  // 개인정보 안내(요구사항 42): 랜딩의 링크로 들어가고, 계정을 만들지 않는다.
+  await page.goto('/');
+  await page.locator('#privacy-link').click();
+  await expect(page).toHaveURL(/privacy\.html/);
+  await expect(page.locator('#privacy-page h2')).toHaveCount(4);
+  expect(await page.evaluate(() => localStorage.getItem('anonToken'))).toBeNull();
+  await shot(page, '15-privacy');
+  await check('개인정보 안내');
   // 샘플 데이터로 내 이력서(평가 결과 포함)를 연다.
   await page.goto('/');
   await page.locator('#demo-btn').click();

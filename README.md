@@ -64,6 +64,7 @@
 | 평가자에게 남길 말: 주인이 특히 봐 주었으면 하는 점을 한 줄로 적어 평가 화면에 보여 줌 | 문제 2: 평가가 주인이 궁금한 곳을 비켜 가는 것을 줄임 | `src/main/java/dev/kirothon/resume/resume/ResumeService.java`(`updateMeta`), `src/main/resources/static/js/review.js` |
 | 핀 분류: 평가자가 핀마다 내용·표현·형식·오탈자를 고르고, 주인은 분류별 핀 수를 봄 | 문제 2: 받은 지적 중 무엇부터 고칠지 정하기 쉬움 | `src/main/java/dev/kirothon/resume/review/Annotation.java`, `src/main/resources/static/js/review.js`, `src/main/resources/static/js/my.js`(`renderStats`) |
 | 메신저·SNS 아이디 자동 가림: "카카오톡: 아이디"처럼 서비스 이름과 쌍점 뒤의 아이디를 가림 | 문제 1: 아이디만으로도 사람을 찾을 수 있음 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`HANDLE`) |
+| 개인정보 안내: 무엇이 가려지고 저장·삭제되는지 올리기 전에 볼 수 있는 화면 | 문제 1: 무엇이 공개되는지 몰라 올리기를 망설임 | `src/main/resources/static/privacy.html` |
 | 도움이 됐어요: 주인이 고마운 평가에 표시하면 그 평가자만 알게 됨 | 문제 2: 평가자에게 돌아가는 보상이 없음 | `src/main/java/dev/kirothon/resume/review/ReviewService.java`(`thankReview`), `src/main/resources/static/js/given.js` |
 | 주민등록번호·생년월일 자동 가림: 주민번호 형식과 '생년월일' 표지가 붙은 날짜를 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`IDNUM`) |
 | 주소 자동 가림: '주소:' 표지가 붙은 줄을 자동으로 가림 | 문제 1: 가려야 할 개인정보를 사람이 놓침 | `src/main/java/dev/kirothon/resume/pdf/MaskRegionFinder.java`(`ADDRESS`) |
