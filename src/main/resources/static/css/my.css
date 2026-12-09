@@ -124,3 +124,7 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 .given-pins { margin-top: 6px; color: var(--muted); }
 .given-pins.given-hit { color: var(--ink); font-weight: bold; }
 .my-badge.my-new { background: var(--purple); color: var(--white); font-weight: 700; }
+
+/* 평가 한눈에 보기(요구사항 25) */
+.my-stats { margin: 0 0 12px; padding: 10px 12px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+.my-resolvehint { margin: 0 0 8px; font-size: 15px; }

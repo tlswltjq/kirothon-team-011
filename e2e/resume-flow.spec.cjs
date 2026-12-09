@@ -442,6 +442,10 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   await expect(page.locator('input[data-resolve="1-1"]')).toBeChecked();
   await expect(page.locator('input[data-resolve="1-2"]')).not.toBeChecked();
 
+  // 평가 한눈에 보기: 점수 분포와 쪽별 핀 수(요구사항 25).
+  await expect(page.locator('#stats-scores')).toContainText('점수 분포: 5점');
+  await expect(page.locator('#stats-pages')).toContainText('쪽별 핀: 1쪽');
+
   // 평가 숨기기: 평균이 바뀌고 그 평가자의 핀이 사라진다. 다시 보기로 되돌린다(요구사항 19).
   await expect(page.locator('#version-list li[data-no="1"]')).toContainText('평균 2.67점');
   await page.locator('button[data-hide="3"]').click();

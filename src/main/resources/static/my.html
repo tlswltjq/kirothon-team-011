@@ -62,12 +62,14 @@
     <section id="detail-section" aria-labelledby="detail-title" hidden>
       <h2 id="detail-title">평가 결과</h2>
       <p><button id="export-btn" type="button" class="secondary my-export">이 버전의 평가를 Markdown으로 내려받기</button></p>
+      <div id="review-stats" class="my-stats" hidden></div>
       <div id="reviewer-filter" class="my-filter" role="group" aria-label="평가자별로 보기" hidden></div>
       <div class="my-detail">
         <div id="pages" class="my-pages"></div>
         <aside class="my-side">
           <h3>핀 코멘트</h3>
           <p id="pin-progress" class="my-progress" role="status" hidden></p>
+          <p class="muted my-resolvehint">'반영했어요'로 표시한 핀은 그 핀을 남긴 평가자에게 개수로만 전해져요.</p>
           <ul id="pin-list" class="my-pinlist"></ul>
           <p id="pin-empty" class="my-empty" hidden>핀 코멘트가 없어요.</p>
           <h3>평가 (총평·총점)</h3>

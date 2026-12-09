@@ -338,6 +338,7 @@ async function openVersion(resumeId, v) {
   $('pin-empty').hidden = true;
   $('review-empty').hidden = true;
   show('reviewer-filter', false);
+  $('review-stats').hidden = true;
   const base = `/api/my/resumes/${encodeURIComponent(resumeId)}/versions/${encodeURIComponent(v.versionNo)}`;
   const wraps = buildPages(v.pageCount, base, seq);
   setStatus('평가를 불러오는 중이에요…', true);
@@ -396,6 +397,7 @@ function renderFiltered() {
   for (const wrap of state.wraps) clear(wrap);
   clear($('pin-list'));
   clear($('review-list'));
+  renderStats();
   renderPins(state.wraps, shown);
   renderPinList(shown);
   renderReviews(reviews);
@@ -493,13 +495,30 @@ function renderPinList(reviews) {
       el('span', { text: `평가자 ${r.reviewerLabel} · ${p.page}쪽 · 핀 ${p.seq}`, cls: 'my-pinmeta' }),
       el('span', { text: p.comment }));
     btn.addEventListener('click', () => activatePin(key));
-    // 반영 표시(요구사항 18): 나만 보는 체크. 평가자에게는 보이지 않는다.
+    // 반영 표시(요구사항 18): 그 핀을 남긴 평가자에게는 반영된 개수만 전해진다(요구사항 20).
     const box = el('input', { attrs: { type: 'checkbox', 'data-resolve': key } });
     box.checked = !!p.resolved;
     box.addEventListener('change', () => toggleResolved(r, p, box));
     const li = el('li', { cls: p.resolved ? 'my-resolved' : '' }, btn,
       el('label', { cls: 'my-resolve' }, box, el('span', { text: '반영했어요' })));
     ul.appendChild(li);
+  }
+}
+
+// 평가 한눈에 보기(요구사항 25): 숨기지 않은 평가의 점수 분포와 쪽별 핀 수.
+function renderStats() {
+  const node = $('review-stats');
+  const shown = state.reviews.filter((r) => !r.hidden);
+  node.hidden = shown.length === 0;
+  node.replaceChildren();
+  if (shown.length === 0) return;
+  const scores = [5, 4, 3, 2, 1].map((n) => `${n}점 ${shown.filter((r) => r.totalScore === n).length}명`);
+  node.appendChild(el('div', { text: `점수 분포: ${scores.join(' · ')}`, attrs: { id: 'stats-scores' } }));
+  const perPage = new Map();
+  for (const r of shown) for (const p of r.pins) perPage.set(p.page, (perPage.get(p.page) || 0) + 1);
+  if (perPage.size > 0) {
+    const pages = [...perPage.entries()].sort((a, b) => a[0] - b[0]).map(([page, n]) => `${page}쪽 ${n}개`);
+    node.appendChild(el('div', { text: `쪽별 핀: ${pages.join(' · ')}`, attrs: { id: 'stats-pages' } }));
   }
 }
 
