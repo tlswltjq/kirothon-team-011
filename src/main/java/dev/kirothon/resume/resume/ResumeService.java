@@ -1,5 +1,6 @@
 package dev.kirothon.resume.resume;
 
+import dev.kirothon.resume.diff.LineDiff;
 import dev.kirothon.resume.pdf.MaskRegionFinder;
 import dev.kirothon.resume.pdf.PageRenderer;
 import dev.kirothon.resume.pdf.PdfTypes.Box;
@@ -7,7 +8,9 @@ import dev.kirothon.resume.pdf.PdfTypes.LineText;
 import dev.kirothon.resume.pdf.PdfTypes.MaskRegion;
 import dev.kirothon.resume.pdf.PdfTypes.RegionType;
 import dev.kirothon.resume.resume.PdfProcessor.Processed;
+import dev.kirothon.resume.resume.ResumeViews.DiffLine;
 import dev.kirothon.resume.resume.ResumeViews.OwnerVersionView;
+import dev.kirothon.resume.resume.ResumeViews.VersionDiff;
 import dev.kirothon.resume.resume.ResumeViews.Preview;
 import dev.kirothon.resume.resume.ResumeViews.PublishResponse;
 import dev.kirothon.resume.resume.ResumeViews.ResumeDetail;
@@ -187,6 +190,26 @@ public class ResumeService {
                 })
                 .toList();
         return new ResumeDetail(r.getId(), r.getTitle(), r.getTargetRole(), list);
+    }
+
+    // ---------- 변경 비교 (10) ----------
+
+    /** v(no)와 바로 앞 버전의 추출 텍스트를 줄 단위로 비교한다. 주인 전용, v1은 409. */
+    public VersionDiff diff(UUID ownerId, UUID resumeId, int no) {
+        ResumeVersion to = ownedVersion(ownerId, resumeId, no);
+        ResumeVersion from = versions.findByResumeIdOrderByVersionNoAsc(to.getResumeId()).stream()
+                .filter(v -> v.getVersionNo() < no)
+                .reduce((first, second) -> second)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_PREVIOUS_VERSION",
+                        "비교할 이전 버전이 없습니다."));
+        LineDiff.Result r = LineDiff.diff(from.getExtractedText(), to.getExtractedText());
+        boolean noText = isBlank(from.getExtractedText()) || isBlank(to.getExtractedText());
+        return new VersionDiff(from.getVersionNo(), to.getVersionNo(), r.added(), r.removed(), r.kept(), noText,
+                r.lines().stream().map(l -> new DiffLine(l.type().name(), l.text())).toList());
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     // ---------- 가릴 단어 ----------

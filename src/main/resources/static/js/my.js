@@ -8,7 +8,7 @@ const PALETTE = ['#7c3aed', '#1d4ed8', '#15803d', '#b45309', '#be185d', '#0e7490
 const colorOf = (label) => PALETTE[(((label - 1) % 8) + 8) % 8];
 
 const $ = (id) => document.getElementById(id);
-const state = { resumeId: null, versionNo: null, blobUrls: [], seq: 0 };
+const state = { resumeId: null, versionNo: null, blobUrls: [], seq: 0, diffSeq: 0, reviews: [], wraps: [], filter: null };
 
 function setStatus(msg, info) {
   const s = $('status');
@@ -217,6 +217,8 @@ async function openResume(resumeId, autoOpen) {
     renderTrend({ ...r, resumeId });
     const ul = $('version-list');
     clear(ul);
+    const minNo = Math.min(...r.versions.map((v) => v.versionNo));
+    show('diff-section', false);
     for (const v of r.versions) {
       const published = v.status === 'PUBLISHED';
       const li = el('li', { attrs: { 'data-no': v.versionNo } },
@@ -229,6 +231,11 @@ async function openResume(resumeId, autoOpen) {
         const btn = el('button', { text: '평가 보기', attrs: { type: 'button' } });
         btn.addEventListener('click', () => openVersion(resumeId, v));
         li.appendChild(btn);
+        if (v.versionNo > minNo) {
+          const diffBtn = el('button', { text: '변경 비교', cls: 'secondary', attrs: { type: 'button', 'data-diff': v.versionNo } });
+          diffBtn.addEventListener('click', () => openDiff(resumeId, v.versionNo));
+          li.appendChild(diffBtn);
+        }
       } else {
         li.appendChild(el('a', {
           text: '이어서 게시',
@@ -280,6 +287,7 @@ async function openVersion(resumeId, v) {
   clear($('review-list'));
   $('pin-empty').hidden = true;
   $('review-empty').hidden = true;
+  show('reviewer-filter', false);
   const base = `/api/my/resumes/${encodeURIComponent(resumeId)}/versions/${encodeURIComponent(v.versionNo)}`;
   const wraps = buildPages(v.pageCount, base, seq);
   setStatus('평가를 불러오는 중이에요…', true);
@@ -287,15 +295,81 @@ async function openVersion(resumeId, v) {
     const reviews = await api(`${base}/reviews`);
     if (seq !== state.seq) return;
     setStatus('');
-    renderPins(wraps, reviews);
-    renderPinList(reviews);
-    renderReviews(reviews);
+    state.reviews = reviews;
+    state.wraps = wraps;
+    state.filter = null;
+    renderFilter();
+    renderFiltered();
   } catch (e) {
     if (seq !== state.seq) return;
     setStatus('');
     const retry = el('button', { text: '다시 시도', cls: 'my-retry', attrs: { type: 'button' } });
     retry.addEventListener('click', () => openVersion(resumeId, v));
     $('review-list').appendChild(el('li', {}, el('span', { text: `평가를 불러오지 못했어요. ${errorText(e)}` }), retry));
+  }
+}
+
+// 평가자 필터(요구사항 9.6): 라벨(제출 순서)로만 고른다. 평가자가 2명 이상일 때만 보인다.
+function renderFilter() {
+  const box = $('reviewer-filter');
+  clear(box);
+  const labels = [...new Set(state.reviews.map((r) => r.reviewerLabel))].sort((a, b) => a - b);
+  show('reviewer-filter', labels.length > 1);
+  if (labels.length <= 1) return;
+  const add = (label, text, color) => {
+    const pressed = state.filter === label;
+    const btn = el('button', { text, cls: 'my-filterbtn', attrs: { type: 'button', 'aria-pressed': String(pressed) } });
+    if (color) btn.style.setProperty('--filter-color', color);
+    btn.addEventListener('click', () => {
+      state.filter = label;
+      renderFilter();
+      renderFiltered();
+    });
+    box.appendChild(btn);
+  };
+  add(null, `전체 (${labels.length}명)`);
+  for (const label of labels) add(label, `평가자 ${label}`, colorOf(label));
+}
+
+function renderFiltered() {
+  const reviews = state.filter === null ? state.reviews : state.reviews.filter((r) => r.reviewerLabel === state.filter);
+  for (const wrap of state.wraps) clear(wrap);
+  clear($('pin-list'));
+  clear($('review-list'));
+  renderPins(state.wraps, reviews);
+  renderPinList(reviews);
+  renderReviews(reviews);
+}
+
+// 변경 비교(요구사항 10): 바로 앞 버전과 추출 텍스트를 줄 단위로 비교한 결과를 색과 기호(+/-)로 보여 준다.
+const DIFF_MARK = { ADDED: '+', REMOVED: '-', KEPT: ' ' };
+const DIFF_WORD = { ADDED: '추가', REMOVED: '삭제', KEPT: '유지' };
+
+async function openDiff(resumeId, versionNo) {
+  const seq = ++state.diffSeq;
+  show('diff-section', true);
+  const summary = $('diff-summary');
+  const list = $('diff-lines');
+  clear(list);
+  $('diff-title').textContent = `변경 비교: v${versionNo}`;
+  summary.textContent = '비교하는 중이에요…';
+  $('diff-section').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  try {
+    const d = await api(`/api/my/resumes/${encodeURIComponent(resumeId)}/versions/${encodeURIComponent(versionNo)}/diff`);
+    if (seq !== state.diffSeq) return;
+    $('diff-title').textContent = `변경 비교: v${d.fromVersionNo} → v${d.toVersionNo}`;
+    if (d.noText) summary.textContent = '텍스트 없음: 글자를 뽑을 수 없는 버전이 있어 비교할 수 없어요.';
+    else if (d.added === 0 && d.removed === 0) summary.textContent = `바뀐 글자가 없어요 (같은 줄 ${d.kept}개). 디자인만 바꿨을 수 있어요.`;
+    else summary.textContent = `추가 ${d.added}줄 · 삭제 ${d.removed}줄 · 그대로 ${d.kept}줄`;
+    for (const line of d.lines) {
+      list.appendChild(el('li', { cls: 'my-diffline my-diff-' + line.type.toLowerCase() },
+        el('span', { text: DIFF_MARK[line.type], cls: 'my-diffmark', attrs: { 'aria-hidden': 'true' } }),
+        el('span', { text: DIFF_WORD[line.type] + ': ', cls: 'sr-only' }),
+        el('span', { text: line.text, cls: 'my-difftext' })));
+    }
+  } catch (e) {
+    if (seq !== state.diffSeq) return;
+    summary.textContent = e.code === 'NO_PREVIOUS_VERSION' ? '비교할 이전 버전이 없어요.' : `비교하지 못했어요. ${errorText(e)}`;
   }
 }
 
@@ -381,6 +455,9 @@ function renderReviews(reviews) {
 function init() {
   renderNav();
   $('retry-btn').addEventListener('click', loadList);
+  $('diff-changed-only').addEventListener('change', (ev) => {
+    $('diff-lines').classList.toggle('changed-only', ev.target.checked);
+  });
   window.addEventListener('pagehide', revokeBlobs);
   loadList();
 }

@@ -248,3 +248,63 @@ test('복구 코드: 한 번 보여 주고, 다른 브라우저에서 이어 쓰
   await third.locator('#recover-btn').click();
   await expect(third.locator('#recover-msg')).toContainText('복구 코드가 올바르지 않습니다');
 });
+
+test('샘플 데이터: 평가자 필터로 핀을 골라 보고, v1 → v2 변경 비교를 본다(요구사항 9.6, 10)', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+  await page.goto('/');
+  await page.locator('#demo-btn').click();
+  await expect(page).toHaveURL(/my\.html/);
+  await page.locator('#version-list li[data-no="1"]').getByRole('button', { name: '평가 보기' }).click();
+  await expect(page.locator('#detail-title')).toContainText('v1');
+
+  // 필터: 평가자가 2명 이상이면 '전체' + 평가자별 버튼이 나온다.
+  const filter = page.locator('#reviewer-filter');
+  await expect(filter).toBeVisible();
+  const pins = page.locator('.my-page .my-pin');
+  const total = await pins.count();
+  expect(total).toBeGreaterThan(1);
+  await filter.getByRole('button', { name: '평가자 2', exact: true }).click();
+  await expect(filter.getByRole('button', { name: '평가자 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const only2 = await pins.allTextContents();
+  expect(only2.length).toBeGreaterThan(0);
+  expect(only2.length).toBeLessThan(total);
+  for (const t of only2) expect(t).toMatch(/^2-\d+$/);
+  await expect(page.locator('#review-list > li')).toHaveCount(1);
+  await expect(page.locator('#review-list')).toContainText('평가자 2');
+  await shot(page, '08-reviewer-filter');
+  await filter.getByRole('button', { name: /^전체/ }).click();
+  await expect(pins).toHaveCount(total);
+
+  // v2를 올려 게시한다(샘플은 v1까지만 만든다).
+  await page.locator('#trend-upload, #new-version-link').locator('visible=true').first().click();
+  await page.locator('#file').setInputFiles(path.join(DEMO, 'owner-v2.pdf'));
+  await page.locator('#upload-btn').click();
+  await expect(page.locator('#preview-card')).toBeVisible();
+  await page.locator('#pages-end').scrollIntoViewIfNeeded();
+  await page.locator('#confirm').check();
+  await page.locator('#publish-btn').click();
+  await expect(page.locator('#done-card')).toContainText(/v2.{1,2} 게시했어요/);
+  await page.goto('/my.html');
+  await expect(page.locator('#version-list li[data-no="2"]')).toBeVisible();
+
+  // 변경 비교: v1에는 버튼이 없고 v2에만 있다.
+  await expect(page.locator('#version-list li[data-no="1"] [data-diff]')).toHaveCount(0);
+  await page.locator('#version-list li[data-no="2"] [data-diff]').click();
+  await expect(page.locator('#diff-title')).toContainText('v1 → v2');
+  await expect(page.locator('#diff-summary')).toContainText(/추가 [1-9]\d*줄 · 삭제 [1-9]\d*줄/);
+  // 샘플 v2는 전면 개편이라 같은 줄이 없다: 추가·삭제 줄이 모두 보이고, 삭제가 추가보다 먼저 나온다.
+  const added = page.locator('#diff-lines .my-diff-added');
+  const removed = page.locator('#diff-lines .my-diff-removed');
+  expect(await added.count()).toBeGreaterThan(0);
+  expect(await removed.count()).toBeGreaterThan(0);
+  await expect(page.locator('#diff-lines')).toContainText('평균 응답 시간을 40% 단축');
+  await expect(removed.first()).toContainText('김하늘');
+  await page.locator('#diff-changed-only').check();
+  await expect(page.locator('#diff-lines')).toHaveClass(/changed-only/);
+  await expect(added.first()).toBeVisible();
+  await shot(page, '09-version-diff');
+  // 375px에서도 가로 넘침이 없다.
+  await page.setViewportSize({ width: 375, height: 800 });
+  const w = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+  expect(w.s, '변경 비교 가로 넘침').toBeLessThanOrEqual(w.c);
+});

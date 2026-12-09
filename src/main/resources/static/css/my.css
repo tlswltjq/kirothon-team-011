@@ -78,3 +78,24 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 
 .my-status:empty { display: none; }
 .my-main > section > h2 { letter-spacing: -0.02em; }
+
+/* 평가자 필터 */
+.my-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.my-filterbtn { width: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--white); color: var(--ink); border: 2px solid var(--filter-color, var(--line-strong)); }
+.my-filterbtn:hover { background: var(--purple-soft); color: var(--ink); border-color: var(--filter-color, var(--purple)); }
+.my-filterbtn[aria-pressed="true"] { background: var(--filter-color, var(--ink)); color: var(--white); border-color: var(--filter-color, var(--ink)); font-weight: 700; }
+.my-filter[hidden] { display: none; }
+/* 변경 비교: 색만으로 구분하지 않도록 +/- 기호와 왼쪽 띠를 함께 쓴다 */
+.my-diffsummary { font-weight: 700; font-size: 18px; margin: 0 0 4px; }
+.my-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; }
+.my-check input { width: 22px; height: 22px; accent-color: var(--purple); }
+.my-diff { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--white);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; font-size: 15px; }
+.my-diff:empty { display: none; }
+.my-diffline { display: flex; gap: 8px; padding: 4px 10px; border-left: 4px solid transparent; overflow-wrap: anywhere; }
+.my-diffmark { flex: 0 0 1ch; font-weight: 700; white-space: pre; }
+.my-diff-added { background: #E6F6EA; border-left-color: var(--ok); color: #0F4A24; }
+.my-diff-removed { background: #FDECEC; border-left-color: var(--err); color: #7A1414; }
+.my-diff-removed .my-difftext { text-decoration: line-through; text-decoration-color: rgba(122, 20, 20, .45); }
+.my-diff-kept { color: var(--muted); }
+.my-diff.changed-only .my-diff-kept { display: none; }

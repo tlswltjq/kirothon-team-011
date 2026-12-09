@@ -87,6 +87,7 @@ sequenceDiagram
 | MyResumeController | 게시 | `POST /api/my/resumes/{resumeId}/versions/{no}/publish` {previewHash, confirmed} | 4.1~4.6 |
 | MyResumeController | 평가·핀 목록(최신순, 평가자 라벨) | `GET /api/my/resumes/{resumeId}/versions/{no}/reviews` | 9.5~9.8 |
 | MyResumeController (미구현, 확장 작업 16) | v(no-1) ↔ v(no) 추출 텍스트 diff | `GET /api/my/resumes/{resumeId}/versions/{no}/diff` | 10.x |
+| MyResumeController | 변경 비교(주인 전용, no-store) | `GET /api/my/resumes/{id}/versions/{no}/diff` → {fromVersionNo, toVersionNo, added, removed, kept, noText, lines[{type: KEPT/REMOVED/ADDED, text}]}. 이전 버전이 없으면 409 `NO_PREVIOUS_VERSION` | 10.x |
 | ReviewController | 무작위 평가 대상 | `GET /api/review-queue/next?skip={versionId}` | 6.x |
 | ReviewController | 게시된 마스킹 PNG | `GET /api/versions/{versionId}/pages/{p}` → `image/png` | 6.2, 11.5 |
 | ReviewController | 평가 제출(핀 + 총평 + 총점) | `POST /api/versions/{versionId}/reviews` → 201, 본문 없음(엔티티·식별자를 돌려주지 않는다. 교차 리뷰 반영 2026-11-14) | 7.5, 7.6, 8.x |

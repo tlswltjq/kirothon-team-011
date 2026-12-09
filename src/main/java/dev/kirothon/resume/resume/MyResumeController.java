@@ -7,6 +7,7 @@ import dev.kirothon.resume.resume.ResumeViews.ResumeDetail;
 import dev.kirothon.resume.resume.ResumeViews.ResumeSummary;
 import dev.kirothon.resume.resume.ResumeViews.TermsRequest;
 import dev.kirothon.resume.resume.ResumeViews.UploadResponse;
+import dev.kirothon.resume.resume.ResumeViews.VersionDiff;
 import dev.kirothon.resume.security.AnonTokenFilter;
 import dev.kirothon.resume.user.AnonUser;
 import dev.kirothon.resume.web.ApiException;
@@ -76,6 +77,13 @@ public class MyResumeController {
                                        @PathVariable UUID resumeId, @PathVariable int no, @PathVariable int p) {
         byte[] png = service.getPagePng(user.getId(), resumeId, no, p);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore()).body(png);
+    }
+
+    /** 변경 비교(요구사항 10). 원문 줄이 들어 있으므로 저장하지 않게 한다. */
+    @GetMapping("/{resumeId}/versions/{no}/diff")
+    public ResponseEntity<VersionDiff> diff(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                            @PathVariable UUID resumeId, @PathVariable int no) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.diff(user.getId(), resumeId, no));
     }
 
     @PutMapping("/{resumeId}/versions/{no}/mask-terms")

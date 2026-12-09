@@ -487,4 +487,76 @@ class MyResumeApiTest {
                 .andExpect(jsonPath("$.versions[0].averageScore").doesNotExist())
                 .andExpect(jsonPath("$.versions[1].versionNo").value(2));
     }
+
+    // ---------- 변경 비교 (10) ----------
+
+    @Test
+    void req10_1_10_2_diffListsAddedRemovedKeptLinesWithSummary() throws Exception {
+        String token = newToken();
+        Up v1 = created(token, ResumePdfs.resume(""));
+        mvc.perform(publishReq(token, v1, v1.hash(), true)).andExpect(status().isOk());
+        Up v2 = up(mvc.perform(multipart("/api/my/resumes/" + v1.resumeId() + "/versions")
+                .file(file(ResumePdfs.resume("Now with Kotlin."))).header("X-Anon-Token", token)).andReturn());
+
+        mvc.perform(get(base(v2) + "/diff").header("X-Anon-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.fromVersionNo").value(1))
+                .andExpect(jsonPath("$.toVersionNo").value(2))
+                .andExpect(jsonPath("$.added").value(1))
+                .andExpect(jsonPath("$.removed").value(1))
+                .andExpect(jsonPath("$.kept").value(4))
+                .andExpect(jsonPath("$.noText").value(false))
+                .andExpect(jsonPath("$.lines.length()").value(6))
+                .andExpect(jsonPath("$.lines[0].type").value("KEPT"))
+                .andExpect(jsonPath("$.lines[0].text").value(ResumePdfs.NAME))
+                .andExpect(jsonPath("$.lines[3].type").value("REMOVED"))
+                .andExpect(jsonPath("$.lines[4].type").value("ADDED"))
+                .andExpect(jsonPath("$.lines[4].text").value(org.hamcrest.Matchers.endsWith("Now with Kotlin.")))
+                .andExpect(jsonPath("$.lines[5].type").value("KEPT"));
+    }
+
+    @Test
+    void req10_1_identicalTextHasNoChanges() throws Exception {
+        String token = newToken();
+        Up v1 = created(token, ResumePdfs.resume("same"));
+        mvc.perform(publishReq(token, v1, v1.hash(), true)).andExpect(status().isOk());
+        Up v2 = up(mvc.perform(multipart("/api/my/resumes/" + v1.resumeId() + "/versions")
+                .file(file(ResumePdfs.resume("same"))).header("X-Anon-Token", token)).andReturn());
+        mvc.perform(get(base(v2) + "/diff").header("X-Anon-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(0))
+                .andExpect(jsonPath("$.removed").value(0))
+                .andExpect(jsonPath("$.kept").value(5));
+    }
+
+    @Test
+    void req10_4_firstVersionDiffIs409() throws Exception {
+        String token = newToken();
+        Up v1 = created(token, ResumePdfs.resume(""));
+        mvc.perform(get(base(v1) + "/diff").header("X-Anon-Token", token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_PREVIOUS_VERSION"));
+    }
+
+    @Test
+    void req10_3_diffIsOwnerOnly() throws Exception {
+        String owner = newToken();
+        String other = newToken();
+        Up v1 = created(owner, ResumePdfs.resume(""));
+        mvc.perform(publishReq(owner, v1, v1.hash(), true)).andExpect(status().isOk());
+        Up v2 = up(mvc.perform(multipart("/api/my/resumes/" + v1.resumeId() + "/versions")
+                .file(file(ResumePdfs.resume("x"))).header("X-Anon-Token", owner)).andReturn());
+        mvc.perform(publishReq(owner, v2, v2.hash(), true)).andExpect(status().isOk());
+
+        mvc.perform(get(base(v2) + "/diff").header("X-Anon-Token", other))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mvc.perform(get(base(v2) + "/diff")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/my/resumes/" + v1.resumeId() + "/versions/9/diff").header("X-Anon-Token", owner))
+                .andExpect(status().isNotFound());
+        // 평가자용 경로에는 diff가 없다.
+        mvc.perform(get("/api/versions/" + v2.versionId() + "/diff").header("X-Anon-Token", other))
+                .andExpect(status().isNotFound());
+    }
 }

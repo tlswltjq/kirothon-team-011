@@ -36,6 +36,14 @@ public final class ResumeViews {
     public record ResumeDetail(UUID resumeId, String title, String targetRole, List<VersionSummary> versions) {
     }
 
+    /** 변경 비교(요구사항 10). type은 KEPT·REMOVED·ADDED. 주인 전용. */
+    public record DiffLine(String type, String text) {
+    }
+
+    public record VersionDiff(int fromVersionNo, int toVersionNo, int added, int removed, int kept,
+                              boolean noText, List<DiffLine> lines) {
+    }
+
     public record TermsRequest(List<String> terms) {
     }
 

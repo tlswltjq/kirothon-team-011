@@ -55,6 +55,7 @@
 
     <section id="detail-section" aria-labelledby="detail-title" hidden>
       <h2 id="detail-title">평가 결과</h2>
+      <div id="reviewer-filter" class="my-filter" role="group" aria-label="평가자별로 보기" hidden></div>
       <div class="my-detail">
         <div id="pages" class="my-pages"></div>
         <aside class="my-side">
@@ -66,6 +67,14 @@
           <p id="review-empty" class="my-empty" hidden>아직 받은 평가가 없어요. 평가는 무작위로 배정돼서 시간이 걸릴 수 있어요. <a href="review.html">기다리는 동안 다른 사람 이력서 평가하기</a></p>
         </aside>
       </div>
+    </section>
+
+    <section id="diff-section" aria-labelledby="diff-title" hidden>
+      <h2 id="diff-title">변경 비교</h2>
+      <p id="diff-summary" class="my-diffsummary" role="status"></p>
+      <p class="muted">PDF에서 뽑은 글자를 줄 단위로 비교해요. 디자인만 바꿨다면 차이가 없을 수 있어요. 가리기 전 글자라서 나에게만 보여요.</p>
+      <label class="my-check"><input type="checkbox" id="diff-changed-only"> 바뀐 줄만 보기</label>
+      <ol id="diff-lines" class="my-diff"></ol>
     </section>
 
     <section id="account-section" class="card my-account" aria-labelledby="account-title" hidden>
