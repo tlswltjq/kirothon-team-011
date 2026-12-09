@@ -39,7 +39,7 @@ public class RecoveryAddressLimiter {
     }
 
     private static String key(String address) {
-        return address == null ? "" : address;
+        return AddressKey.of(address);
     }
 
     /** 이 주소가 이번 구간의 실패 상한에 이르렀으면 true. */

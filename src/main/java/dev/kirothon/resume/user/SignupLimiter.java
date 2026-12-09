@@ -37,7 +37,7 @@ public class SignupLimiter {
 
     /** 이번 발급을 세고, 상한 안이면 true. */
     public boolean tryAcquire(String address) {
-        String key = address == null ? "" : address;
+        String key = AddressKey.of(address);
         long hour = clock.millis() / 3_600_000L;
         if (windows.size() >= MAX_TRACKED) {
             windows.values().removeIf(w -> w.hour() != hour);

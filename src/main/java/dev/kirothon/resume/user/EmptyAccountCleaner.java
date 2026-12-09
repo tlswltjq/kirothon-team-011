@@ -54,16 +54,23 @@ public class EmptyAccountCleaner {
         int deleted = 0;
         for (UUID id : candidates) {
             // 첫 업로드·평가 제출과 같은 사용자 행 잠금으로 직렬화하고, 잠근 뒤 비어 있는지 다시 본다.
-            Boolean gone = tx.execute(status -> {
-                if (users.findByIdForUpdate(id).isEmpty()) {
-                    return false;
-                }
-                if (resumes.existsByOwnerId(id) || reviews.existsByReviewerId(id)) {
-                    return false;
-                }
-                users.deleteById(id);
-                return true;
-            });
+            Boolean gone;
+            try {
+                gone = tx.execute(status -> {
+                    if (users.findByIdForUpdate(id).isEmpty()) {
+                        return false;
+                    }
+                    if (resumes.existsByOwnerId(id) || reviews.existsByReviewerId(id)) {
+                        return false;
+                    }
+                    users.deleteById(id);
+                    return true;
+                });
+            } catch (org.springframework.dao.DataAccessException e) {
+                // 한 계정이 잠겨 있어도(업로드·제출 중) 나머지는 계속 본다. 그 계정은 다음 실행에서 다시 본다.
+                log.warn("EMPTY_ACCOUNT_PURGE_SKIPPED reason={}", e.getClass().getSimpleName());
+                continue;
+            }
             if (Boolean.TRUE.equals(gone)) {
                 deleted++;
             }

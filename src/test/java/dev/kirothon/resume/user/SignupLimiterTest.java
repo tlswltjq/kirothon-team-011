@@ -66,6 +66,20 @@ class SignupLimiterTest {
     }
 
     @Test
+    void ipv6AddressesInOneSlash64ShareABucketAndOtherForms() {
+        assertThat(AddressKey.of("2001:db8:1:2::1")).isEqualTo(AddressKey.of("2001:db8:1:2:ffff:ffff:ffff:ffff"));
+        assertThat(AddressKey.of("2001:db8:1:2::1")).isNotEqualTo(AddressKey.of("2001:db8:1:3::1"));
+        assertThat(AddressKey.of("fe80::1%eth0")).isEqualTo(AddressKey.of("fe80::2"));
+        assertThat(AddressKey.of("::ffff:192.0.2.7")).isEqualTo("192.0.2.7");
+        assertThat(AddressKey.of("192.0.2.7")).isEqualTo("192.0.2.7");
+        assertThat(AddressKey.of("example.com:evil")).isEqualTo("example.com:evil");
+        assertThat(AddressKey.of(null)).isEmpty();
+        SignupLimiter limiter = new SignupLimiter(1, new MovingClock());
+        assertThat(limiter.tryAcquire("2001:db8:1:2::1")).isTrue();
+        assertThat(limiter.tryAcquire("2001:db8:1:2::2")).isFalse();
+    }
+
+    @Test
     void rejectsNonPositiveLimit() {
         assertThatThrownBy(() -> new SignupLimiter(0)).isInstanceOf(IllegalArgumentException.class);
     }
