@@ -1060,6 +1060,31 @@ class ReviewApiTest {
                 .getStatus()).isEqualTo(201);
     }
 
+    @Test
+    void req36_contactDetailsAndLinksInReviewTextAreRejected() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "contact");
+        String ok = "경력은 좋은데 성과 수치가 없어 아쉽습니다.";
+        for (String bad : new String[] {ok + " 궁금하면 me@example.com 으로 연락 주세요.", ok + " 010-1234-5678 로 전화 주세요.",
+            ok + " https://example.com/consulting 참고하세요.", ok + " www.example.com 에서 첨삭해 드려요."}) {
+            MvcResult r = submit(rater, p.versionId(), body(3, bad, "[]"));
+            assertThat(r.getResponse().getStatus()).isEqualTo(400);
+            assertThat((String) JsonPath.read(r.getResponse().getContentAsString(), "$.fields.summary")).contains("익명");
+        }
+        MvcResult pinBad = submit(rater, p.versionId(), body(3, ok,
+                "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"카톡 말고 010 1234 5678 로 주세요\"}]"));
+        assertThat(pinBad.getResponse().getStatus()).isEqualTo(400);
+        assertThat((String) JsonPath.read(pinBad.getResponse().getContentAsString(), "$.fields['pins[0].comment']"))
+                .contains("익명");
+        assertThat(jdbc.queryForObject("select count(*) from review", Integer.class)).isZero();
+        // 조언에 흔한 표기(도메인 이름, 연도 범위, 수치)는 막지 않는다.
+        MvcResult fine = submit(rater, p.versionId(), body(4,
+                "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요.",
+                "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"2020.03-2021.05 기간에 한 일을 3개로 줄이세요\"}]"));
+        assertThat(fine.getResponse().getStatus()).isEqualTo(201);
+    }
+
     private int pause(String token, String url, String json) throws Exception {
         return mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON)
                 .content(json)).andReturn().getResponse().getStatus();

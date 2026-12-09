@@ -175,6 +175,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 36. 확장 23: 개인정보 보임 알림 (2026-12-09 구현)
   - `POST /api/versions/{versionId}/privacy-flag`, `PrivacyFlagLimiter`, 평가 화면의 접이식 알림, 내 이력서 화면의 안내
   - _요구사항: 35.1~35.6_
+- [x] 37. 확장 24: 평가 글의 연락처·링크 거르기 (2026-12-09 구현)
+  - `MaskRegionFinder.containsDirectContact`, `ReviewService.submit` 검증, 평가 안내 문구
+  - _요구사항: 36.1~36.2_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

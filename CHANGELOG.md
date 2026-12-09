@@ -147,3 +147,7 @@
 ### 보안 헤더 보강
 - 모든 응답에 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`(카메라·마이크·위치 끔)를 붙이고, CSP에 `base-uri 'none'; form-action 'self'`를 더했다. 평가 부탁 링크의 버전 ID가 Referer로 밖에 나가지 않는다.
 
+### 평가 글의 연락처·링크 거르기 (요구사항 36)
+- 총평과 핀 코멘트에 이메일·전화번호·`http(s)://`·`www.` 링크가 있으면 받지 않는다. 연락 유도와 홍보를 막고, 평가자가 실수로 자기 연락처를 남기는 일도 막는다.
+- 남은 한계: 메신저 아이디, 띄어 쓴 숫자, "골뱅이" 같은 우회 표기는 거르지 못한다. 그런 평가는 주인이 숨길 수 있다(요구사항 19).
+

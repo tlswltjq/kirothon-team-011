@@ -101,6 +101,19 @@ public class MaskRegionFinder {
                 || IDNUM.matcher(text).find();
     }
 
+    private static final Pattern LINK = Pattern.compile("https?://|www\\.", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * 평가 글 검사(요구사항 36): 연락을 주고받을 수 있는 값(이메일, 전화번호, http·www 링크)이 있으면 true.
+     * "github.com/아이디를 넣으세요" 같은 조언은 막지 않도록 도메인만 있는 표기는 보지 않는다.
+     */
+    public static boolean containsDirectContact(String text) {
+        if (text == null) {
+            return false;
+        }
+        return EMAIL.matcher(text).find() || PHONE.matcher(text).find() || LINK.matcher(text).find();
+    }
+
     public MaskPlan find(List<LineText> lines, List<ImageBox> images, List<String> terms) {
         List<MaskRegion> regions = new ArrayList<>();
 
