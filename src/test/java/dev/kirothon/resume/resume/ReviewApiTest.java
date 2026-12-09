@@ -315,8 +315,8 @@ class ReviewApiTest {
                 body(1, SUMMARY, "[]"),
                 body(5, SUMMARY, "[" + pin(1, 0, 0, "가") + "]"),
                 body(3, SUMMARY, "[" + pin(1, 1, 1, c500) + "]"),
-                body(3, "가".repeat(20), "[]"),
-                body(3, "가".repeat(1000), "[]")));
+                body(3, "가나다라마".repeat(4), "[]"),
+                body(3, "가나다라마".repeat(200), "[]")));
         StringBuilder fifty = new StringBuilder("[");
         for (int i = 0; i < 50; i++) {
             fifty.append(i == 0 ? "" : ",").append(pin(1, 0.5, 0.5, "핀" + i));
@@ -959,6 +959,24 @@ class ReviewApiTest {
     private Boolean given(String token, String path) throws Exception {
         return JsonPath.read(mvc.perform(get("/api/my/reviews").header("X-Anon-Token", token)).andReturn()
                 .getResponse().getContentAsString(), path);
+    }
+
+    // ---------- 31: 성의 없는 총평 거르기 ----------
+
+    @Test
+    void req31_summaryOfRepeatedCharactersIsRejected() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "lazy");
+        for (String lazy : new String[] {"ㅋ".repeat(30), "good ".repeat(6), "ㅎㅎ ㅋㅋ ".repeat(5), "!!!!!?????".repeat(3)}) {
+            MvcResult r = submit(rater, p.versionId(), body(3, lazy, "[]"));
+            assertThat(r.getResponse().getStatus()).isEqualTo(400);
+            assertThat((String) JsonPath.read(r.getResponse().getContentAsString(), "$.fields.summary"))
+                    .contains("구체적으로");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from review", Integer.class)).isZero();
+        assertThat(submit(rater, p.versionId(), body(3, "경력은 좋은데 성과 수치가 없어 아쉽습니다.", "[]")).getResponse()
+                .getStatus()).isEqualTo(201);
     }
 
     private int pause(String token, String url, String json) throws Exception {

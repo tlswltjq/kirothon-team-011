@@ -96,6 +96,7 @@ sequenceDiagram
 | OwnerReviewController | 도움이 됐어요(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/reviews/{label}/thanks` {thanked} → 204. `review.thanked_at`(null 허용). `GET /api/my/reviews`의 `thanked`로 그 평가자에게만 전달(숨긴 평가는 false) | 27.x |
 | ReviewController | 내가 남긴 평가(평가자 본인) | `GET /api/my/reviews` → [{createdAt,totalScore,summary,pinCount,resolvedCount}] 최신 50개. 이력서·버전 식별자와 숨김 여부는 응답에 없음 | 20.x |
 | ReviewService | 평가 도배 방지 | 제출 전 `countByReviewerIdAndCreatedAtAfter(now-1h) >= app.review.max-per-hour(기본 30)`이면 429 `REVIEW_RATE_LIMITED`. 평가자 행을 잠근 트랜잭션 안에서 세어 동시 제출도 상한을 넘지 못함 | 21.x |
+| ReviewService | 성의 없는 총평 거르기 | 길이 검증 뒤 공백 제외 서로 다른 코드 포인트 수 < 5이면 `fields.summary` 400. `review.js`도 같은 기준으로 먼저 확인 | 31.x |
 | SignupLimiter | 계정 발급 상한 | `POST /api/users`에서 `getRemoteAddr()`(`server.forward-headers-strategy=native`로 사설 프록시의 X-Forwarded-For 반영)별 정시 구간 카운터(메모리, 최대 5만 주소). `app.signup.max-per-hour`(기본 120) 초과 시 429 `SIGNUP_RATE_LIMITED` | 22.x |
 | EmptyAccountCleaner | 빈 익명 계정 정리 | 6시간마다 `created_at < now-30일`이고 이력서·남긴 평가가 없는 계정을 500개까지 삭제. 계정마다 사용자 행 잠금 후 다시 확인(첫 업로드·제출과 직렬화). `EMPTY_ACCOUNT_MAX_AGE_DAYS` | 30.x |
 | OwnerReviewController | 새 평가 알림 | `GET /api/my/new-review-count` → {count}. `resume_version.reviews_seen_at`(null 허용)을 평가 목록 조회 때 갱신. 알림 이전 데이터는 `SchemaFixups`가 DB마다 한 번(`app_meta` 표식) 본 것으로 표시. 목록·상세 응답에 `newReviewCount` 추가 | 23.x |

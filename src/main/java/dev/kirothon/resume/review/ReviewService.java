@@ -43,6 +43,8 @@ public class ReviewService {
     private final PageImageRepository images;
     private final RandomPicker picker;
     private final TransactionTemplate tx;
+    static final int MIN_DISTINCT_SUMMARY_CHARS = 5;
+
     private final String queueMode;
     private final int maxPerHour;
     private final dev.kirothon.resume.user.AnonUserRepository users;
@@ -170,6 +172,9 @@ public class ReviewService {
         String summary = req.summary() == null ? "" : req.summary().strip();
         if (summary.length() < 20 || summary.length() > 1000) {
             errors.put("summary", "총평은 앞뒤 공백을 뺀 20~1000자여야 합니다.");
+        } else if (summary.replaceAll("\\s", "").codePoints().distinct().count() < MIN_DISTINCT_SUMMARY_CHARS) {
+            // 같은 글자만 되풀이한 총평(예: "ㅋㅋㅋㅋ…")은 길이만 채운 것이라 받지 않는다(요구사항 31).
+            errors.put("summary", "총평을 조금 더 구체적으로 적어 주세요. 같은 글자만 되풀이할 수는 없어요.");
         }
         if (pins.size() > MAX_PINS) {
             errors.put("pins", "핀은 " + MAX_PINS + "개까지 가능합니다.");

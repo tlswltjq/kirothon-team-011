@@ -403,6 +403,11 @@ $('review-form').addEventListener('submit', async (e) => {
     $('summary-error').textContent = '총평을 20자 이상 써 주세요. 앞뒤 공백은 세지 않아요.';
     first = first || $('summary');
     problems.push('총평');
+  } else if (new Set([...summary.replace(/\s/g, '')]).size < 5) {
+    // 서버와 같은 기준(요구사항 31): 같은 글자만 되풀이한 총평은 받지 않는다.
+    $('summary-error').textContent = '총평을 조금 더 구체적으로 적어 주세요. 같은 글자만 되풀이할 수는 없어요.';
+    first = first || $('summary');
+    problems.push('총평');
   }
   const checked = document.querySelector('input[name=score]:checked');
   if (!checked) {
