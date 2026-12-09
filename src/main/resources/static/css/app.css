@@ -148,3 +148,8 @@ main.narrow { max-width: 560px; }
 
 /* 새 평가 알림(요구사항 23) */
 header.nav a .nav-new { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 11px; background: var(--purple); color: var(--white); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; }
+
+/* 좋은 평가 쓰는 법(요구사항 32) */
+details.guide { margin-top: 8px; }
+details.guide summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--purple-dark); font-weight: 600; }
+details.guide li { margin-bottom: 4px; }
