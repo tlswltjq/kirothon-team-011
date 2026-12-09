@@ -1121,7 +1121,8 @@ class ReviewApiTest {
             ok + " t.me/myhandle 로 오세요.", ok + " open.kakao.com/o/abcd 로 오세요.", ok + " 010/1234/5678",
             ok + " ０１０-１２３４-５６７８", ok + " me＠example.com", ok + " 010\u200B-1234-5678", ok + " +1 415 555 1234",
             ok + " 010 - 1234 - 5678", ok + " 010  1234  5678", ok + " 010~1234~5678", ok + " 010)1234-5678",
-            ok + " +82 (0)10-1234-5678", ok + " 0\u034F10-1234-5678", ok + " wa.me/821012345678", ok + " linktr.ee/me"}) {
+            ok + " +82 (0)10-1234-5678", ok + " 0\u034F10-1234-5678", ok + " wa.me/821012345678", ok + " linktr.ee/me",
+            ok + " 카톡: myid92 로 연락 주세요.", ok + " Telegram: @myhandle"}) {
             MvcResult r = submit(rater, p.versionId(), body(3, bad, "[]"));
             assertThat(r.getResponse().getStatus()).isEqualTo(400);
             assertThat((String) JsonPath.read(r.getResponse().getContentAsString(), "$.fields.summary")).contains("익명");
@@ -1136,7 +1137,8 @@ class ReviewApiTest {
         MvcResult fine = submit(rater, p.versionId(), body(4,
                 "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요."
                         + " react@18.2.0 대신 최신 버전을 쓰고, 기간 05.2019-2021 표기와 2020.01 2021 2022 를 통일하세요."
-                        + " spring-boot@3.2.0.RELEASE, hibernate@6.4.4.Final 표기도 맞춰 주세요.",
+                        + " spring-boot@3.2.0.RELEASE, hibernate@6.4.4.Final 표기도 맞춰 주세요."
+                        + " Discord 봇 경험과 카카오톡 채널 운영 성과도 숫자로 적어 보세요.",
                 "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"2020.03-2021.05 기간에 한 일을 3개로 줄이세요\"}]"));
         assertThat(fine.getResponse().getStatus()).isEqualTo(201);
     }
@@ -1156,7 +1158,7 @@ class ReviewApiTest {
 
         for (String bad : new String[] {"가".repeat(101), "연락은 me@example.com", "010-1234-5678 로 알려 주세요",
             "https://example.com 참고", "첫 줄\\n둘째 줄", "첫 줄\u2028둘째 줄", "뒤집기\u202E글자",
-            "010\u200B-1234-5678", "０１０-１２３４-５６７８", "me＠example.com"}) {
+            "010\u200B-1234-5678", "０１０-１２３４-５６７８", "me＠example.com", "카카오톡: myid92 로 알려 주세요"}) {
             mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply(bad)))
                     .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(400));
         }

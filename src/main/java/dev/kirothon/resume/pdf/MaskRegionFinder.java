@@ -109,7 +109,7 @@ public class MaskRegionFinder {
         }
         String n = normalizeForCheck(text);
         return EMAIL.matcher(n).find() || URL.matcher(n).find() || PHONE.matcher(n).find()
-                || IDNUM.matcher(n).find();
+                || IDNUM.matcher(n).find() || HANDLE.matcher(n).find();
     }
 
     private static final Pattern LINK = Pattern.compile(
@@ -161,7 +161,8 @@ public class MaskRegionFinder {
             return false;
         }
         String n = normalizeForCheck(text);
-        return MAIL_STRICT.matcher(n).find() || MOBILE.matcher(n).find() || LINK.matcher(n).find();
+        return MAIL_STRICT.matcher(n).find() || MOBILE.matcher(n).find() || LINK.matcher(n).find()
+                || HANDLE.matcher(n).find();
     }
 
     public MaskPlan find(List<LineText> lines, List<ImageBox> images, List<String> terms) {
