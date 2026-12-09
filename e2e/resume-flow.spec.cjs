@@ -585,7 +585,7 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   expect(await page.evaluate(() => localStorage.getItem('anonToken'))).toBeNull();
 });
 
-test('375px 모바일: 새 화면(복구, 직접 가리기, 내 이력서의 삭제·필터·비교)에 가로 넘침이 없다', async ({ browser }) => {
+test('375px 모바일: 새 화면(복구, 직접 가리기, 평가하기, 내 이력서의 삭제·필터·비교)에 가로 넘침이 없다', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 800 } })).newPage();
   page.on('dialog', (d) => d.accept());
   const noOverflow = async (label) => {
@@ -602,6 +602,17 @@ test('375px 모바일: 새 화면(복구, 직접 가리기, 내 이력서의 삭
   await page.locator('#versions-section .my-danger summary').click();
   await page.locator('#account-section .my-danger summary').click();
   await noOverflow('내 이력서(복구 안내·필터·삭제 펼침)');
+
+  // 평가 화면: 주인이 남긴 말, 핀 분류 선택, 개인정보 알림 상자를 편 상태(요구사항 35, 37, 38).
+  await page.goto('/review.html');
+  await expect(page.locator('#review-area')).toBeVisible();
+  await expect(page.locator('#target-focus')).toBeVisible();
+  await page.getByRole('button', { name: '핀 추가' }).first().click();
+  await expect(page.locator('#pin-cat-0')).toBeVisible();
+  await page.locator('#flag-box summary').click();
+  await page.locator('#review-guide summary').click();
+  await noOverflow('평가하기(핀 분류·알림 상자 펼침)');
+  await shot(page, '14-mobile-review');
 
   await page.goto('/upload.html');
   await page.locator('#title').fill('모바일 확인');
