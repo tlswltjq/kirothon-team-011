@@ -263,11 +263,27 @@ async function openResume(resumeId, autoOpen) {
         // 개인정보 알림(요구사항 35): 평가자가 가려지지 않은 정보를 봤다고 알린 버전.
         if (v.privacyFlagged) {
           const where = v.privacyFlagPage ? `${v.privacyFlagPage}쪽에 ` : '';
-          li.appendChild(el('p', {
-            text: `평가자가 ${where}가려지지 않은 개인정보가 보인다고 알려서 평가 받기를 멈췄어요. 이미지를 확인하고, 가릴 곳을 더한 새 버전을 올려 주세요. 문제가 없으면 ‘다시 평가 받기’를 누르세요.`,
-            cls: 'msg warn my-flag',
-            attrs: { role: 'status', 'data-flag': v.versionNo },
-          }));
+          const text = v.paused
+            ? `평가자가 ${where}가려지지 않은 개인정보가 보인다고 알려서 평가 받기를 멈췄어요. 이미지를 확인하고, 가릴 곳을 더한 새 버전을 올려 주세요. 문제가 없으면 ‘다시 평가 받기’를 누르세요.`
+            : `평가자가 ${where}가려지지 않은 개인정보가 보인다고 다시 알렸어요. 이미 한 번 확인한 버전이라 평가 받기는 멈추지 않았어요. 이미지를 다시 확인해 주세요.`;
+          const note = el('p', { text, cls: 'msg warn my-flag', attrs: { role: 'status', 'data-flag': v.versionNo } });
+          if (!v.paused) {
+            // 멈추지 않은 알림은 '확인했어요'로 닫는다(서버에서는 다시 받기와 같은 요청).
+            const ackBtn = el('button', { text: '확인했어요', cls: 'secondary', attrs: { type: 'button', 'data-flag-ack': v.versionNo } });
+            ackBtn.addEventListener('click', async () => {
+              ackBtn.disabled = true;
+              try {
+                await api(`/api/my/resumes/${encodeURIComponent(resumeId)}/versions/${encodeURIComponent(v.versionNo)}/paused`,
+                  { method: 'PUT', body: { paused: false } });
+                await openResume(resumeId, false);
+              } catch (e) {
+                ackBtn.disabled = false;
+                setStatus(`바꾸지 못했어요. ${errorText(e)}`);
+              }
+            });
+            note.append(' ', ackBtn);
+          }
+          li.appendChild(note);
         }
         const pauseBtn = el('button', {
           text: v.paused ? '다시 평가 받기' : '평가 그만 받기',

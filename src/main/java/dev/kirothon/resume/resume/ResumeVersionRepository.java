@@ -45,4 +45,11 @@ public interface ResumeVersionRepository extends JpaRepository<ResumeVersion, UU
     @Query("update ResumeVersion v set v.privacyAckAt = :at"
             + " where v.id = :id and v.privacyFlaggedAt is not null and v.privacyAckAt is null")
     int ackPrivacyFlag(@Param("id") UUID id, @Param("at") java.time.Instant at);
+
+    /** 주인이 한 번 확인한 버전에 다시 온 알림: 멈추지 않고 안내만 다시 띄운다(요구사항 35.4). */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update ResumeVersion v set v.privacyFlaggedAt = :at, v.privacyFlagPage = :page, v.privacyAckAt = null"
+            + " where v.id = :id and v.privacyAckAt is not null and v.pausedAt is null and v.status = 'PUBLISHED'")
+    int renotifyPrivacyFlag(@Param("id") UUID id, @Param("at") java.time.Instant at, @Param("page") Integer page);
 }

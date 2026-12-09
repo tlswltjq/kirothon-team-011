@@ -10,13 +10,13 @@ import java.util.regex.Pattern;
  * 접속 주소를 상한 계산용 키로 바꾼다. IPv6는 한 가입자가 /64 전체를 쓰는 일이 흔해서 주소 하나가 아니라
  * 앞 64비트로 묶는다(주소를 바꿔 가며 상한을 피하지 못하게). IPv4와 그 밖의 값은 그대로 쓴다.
  */
-final class AddressKey {
+public final class AddressKey {
     private static final Pattern V6_LITERAL = Pattern.compile("[0-9a-fA-F:.]+");
 
     private AddressKey() {
     }
 
-    static String of(String address) {
+    public static String of(String address) {
         if (address == null) {
             return "";
         }

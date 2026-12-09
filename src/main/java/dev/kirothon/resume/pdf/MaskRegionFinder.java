@@ -97,21 +97,50 @@ public class MaskRegionFinder {
         if (text == null) {
             return false;
         }
-        return EMAIL.matcher(text).find() || URL.matcher(text).find() || PHONE.matcher(text).find()
-                || IDNUM.matcher(text).find();
+        String n = normalizeForCheck(text);
+        return EMAIL.matcher(n).find() || URL.matcher(n).find() || PHONE.matcher(n).find()
+                || IDNUM.matcher(n).find();
     }
 
-    private static final Pattern LINK = Pattern.compile("https?://|www\\.", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LINK = Pattern.compile(
+            "https?://|www\\.|(?<![\\w.])(?:t\\.me|open\\.kakao\\.com|bit\\.ly|discord\\.gg)/", Pattern.CASE_INSENSITIVE);
+
+    /** 평가 글용 이메일: 끝이 글자인 도메인만 본다("react@18.2.0" 같은 버전 표기는 이메일이 아니다). */
+    private static final Pattern MAIL_STRICT = Pattern.compile(
+            "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}");
+
+    /** 평가 글용 전화번호: 휴대폰과 +국가번호만 본다. 지역번호 꼴은 "05.2019-2021" 같은 기간 표기와 겹쳐서 보지 않는다. */
+    private static final Pattern MOBILE = Pattern.compile(
+            "(?<!\\d)(?:\\+82[-. ]?0?1[016789]|01[016789])[-. /_]?\\d{3,4}[-. /_]?\\d{4}(?!\\d)"
+                    + "|\\+\\d{1,3}[-. ]\\d{2,4}[-. ]\\d{3,4}[-. ]\\d{3,4}(?!\\d)");
+
+    /** 전각 문자·호환 문자를 보통 글자로 바꾸고 보이지 않는 서식 문자를 뺀다(패턴 우회 방지). */
+    public static String normalizeForCheck(String text) {
+        String n = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC);
+        StringBuilder sb = new StringBuilder(n.length());
+        n.codePoints().filter(c -> Character.getType(c) != Character.FORMAT).forEach(sb::appendCodePoint);
+        return sb.toString();
+    }
+
+    /** 한 줄 글에 넣을 수 없는 문자(제어·서식 문자, 줄·문단 구분자)가 있으면 true. */
+    public static boolean hasHiddenOrLineBreak(String text) {
+        return text.codePoints().anyMatch(c -> {
+            int t = Character.getType(c);
+            return t == Character.CONTROL || t == Character.FORMAT || t == Character.LINE_SEPARATOR
+                    || t == Character.PARAGRAPH_SEPARATOR;
+        });
+    }
 
     /**
-     * 평가 글 검사(요구사항 36): 연락을 주고받을 수 있는 값(이메일, 전화번호, http·www 링크)이 있으면 true.
+     * 평가 글 검사(요구사항 36): 연락을 주고받을 수 있는 값(이메일, 휴대폰 번호, http·www·메신저 링크)이 있으면 true.
      * "github.com/아이디를 넣으세요" 같은 조언은 막지 않도록 도메인만 있는 표기는 보지 않는다.
      */
     public static boolean containsDirectContact(String text) {
         if (text == null) {
             return false;
         }
-        return EMAIL.matcher(text).find() || PHONE.matcher(text).find() || LINK.matcher(text).find();
+        String n = normalizeForCheck(text);
+        return MAIL_STRICT.matcher(n).find() || MOBILE.matcher(n).find() || LINK.matcher(n).find();
     }
 
     public MaskPlan find(List<LineText> lines, List<ImageBox> images, List<String> terms) {

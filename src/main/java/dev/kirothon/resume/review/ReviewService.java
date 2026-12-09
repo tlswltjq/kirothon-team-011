@@ -279,7 +279,7 @@ public class ReviewService {
      * 가려지지 않은 개인정보가 보인다는 알림(요구사항 35). 버전마다 처음 한 번만 기록하고 그 자리에서 평가 받기를
      * 멈춘다. 이미 알림이 있던 버전도 같은 응답을 주어, 알림 여부가 평가자에게 드러나지 않는다.
      */
-    public void flagPrivacy(UUID reviewerId, UUID versionId, Double page) {
+    public void flagPrivacy(UUID reviewerId, UUID versionId, Double page, Runnable beforeRecord) {
         ResumeVersion v = published(versionId);
         Resume owner = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
         if (owner.getOwnerId().equals(reviewerId)) {
@@ -292,7 +292,12 @@ public class ReviewService {
                 throw validation(Map.of("page", "쪽 번호가 올바르지 않습니다."));
             }
         }
-        versions.markPrivacyFlag(v.getId(), java.time.Instant.now(), p);
+        // 상한은 받을 수 있는 알림에만 쓴다(없는 버전·틀린 값으로 횟수가 줄지 않게).
+        beforeRecord.run();
+        java.time.Instant now = java.time.Instant.now();
+        if (versions.markPrivacyFlag(v.getId(), now, p) == 0) {
+            versions.renotifyPrivacyFlag(v.getId(), now, p);
+        }
     }
 
     private ResumeVersion published(UUID versionId) {

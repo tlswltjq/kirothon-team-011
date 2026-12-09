@@ -72,12 +72,15 @@ public class ReviewController {
     @PostMapping("/api/versions/{versionId}/privacy-flag")
     public ResponseEntity<Void> privacyFlag(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
                                             @PathVariable UUID versionId,
-                                            @RequestBody(required = false) PrivacyFlagRequest request) {
-        if (!flagLimiter.tryAcquire(user.getId())) {
-            throw new dev.kirothon.resume.web.ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
-                    "PRIVACY_FLAG_RATE_LIMITED", "알림을 너무 자주 보냈어요. 잠시 뒤에 다시 시도해 주세요.");
-        }
-        service.flagPrivacy(user.getId(), versionId, request == null ? null : request.page());
+                                            @RequestBody(required = false) PrivacyFlagRequest request,
+                                            jakarta.servlet.http.HttpServletRequest http) {
+        String address = http.getRemoteAddr();
+        service.flagPrivacy(user.getId(), versionId, request == null ? null : request.page(), () -> {
+            if (!flagLimiter.tryAcquire(user.getId(), address)) {
+                throw new dev.kirothon.resume.web.ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                        "PRIVACY_FLAG_RATE_LIMITED", "알림을 너무 자주 보냈어요. 잠시 뒤에 다시 시도해 주세요.");
+            }
+        });
         return ResponseEntity.noContent().build();
     }
 

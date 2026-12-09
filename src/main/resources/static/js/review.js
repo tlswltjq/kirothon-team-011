@@ -557,6 +557,8 @@ $('flag-btn').addEventListener('click', async () => {
   const btn = $('flag-btn');
   btn.disabled = true;
   $('flag-error').textContent = '';
+  // 보내는 동안 건너뛰기·제출이 끼어들지 않게 한다.
+  state.busy = true;
   try {
     await api(`/api/versions/${versionId}/privacy-flag`, { method: 'POST', body: page ? { page: Number(page) } : {} });
   } catch (err) {
@@ -564,11 +566,13 @@ $('flag-btn').addEventListener('click', async () => {
     if (!(err instanceof ApiError && err.status === 404)) {
       $('flag-error').textContent = err instanceof ApiError ? errorText(err) : CONNECT_FAIL;
       btn.disabled = false;
+      state.busy = false;
       return;
     }
   }
   btn.disabled = false;
-  banner('알려 주셔서 고마워요. 이 이력서는 평가 대상에서 뺐어요.', 'ok');
+  state.busy = false;
+  banner('알려 주셔서 고마워요. 주인에게 전했어요.', 'ok');
   await loadNext(versionId);
 });
 

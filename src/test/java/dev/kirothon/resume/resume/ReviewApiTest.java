@@ -977,20 +977,33 @@ class ReviewApiTest {
         mvc.perform(post(flagUrl).header("X-Anon-Token", rater).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(404));
 
-        // 주인이 다시 받기를 누르면 알림이 닫히고, 같은 버전에 다시 온 알림은 멈추지 않는다.
-        mvc.perform(put(detailUrl + "/versions/" + p.versionNo() + "/paused").header("X-Anon-Token", owner)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"paused\":false}"));
+        // 주인이 다시 받기를 누르면 알림이 닫힌다.
+        String pauseUrl = detailUrl + "/versions/" + p.versionNo() + "/paused";
+        assertThat(pause(owner, pauseUrl, "{\"paused\":false}")).isEqualTo(204);
+        String acked = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(acked, "$.versions[0].privacyFlagged")).isFalse();
+        assertThat((Object) JsonPath.read(acked, "$.versions[0].privacyFlagPage")).isNull();
+        assertThat((Boolean) JsonPath.read(acked, "$.versions[0].paused")).isFalse();
+        // 확인한 버전에 다시 온 알림은 멈추지 않고 안내만 다시 띄운다. 주인이 확인하면 닫힌다.
         mvc.perform(post(flagUrl).header("X-Anon-Token", token()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(204));
-        String after = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
-        assertThat((Boolean) JsonPath.read(after, "$.versions[0].privacyFlagged")).isFalse();
-        assertThat((Object) JsonPath.read(after, "$.versions[0].privacyFlagPage")).isNull();
-        assertThat((Boolean) JsonPath.read(after, "$.versions[0].paused")).isFalse();
+        String again = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(again, "$.versions[0].privacyFlagged")).isTrue();
+        assertThat((Boolean) JsonPath.read(again, "$.versions[0].paused")).isFalse();
+        assertThat(pause(owner, pauseUrl, "{\"paused\":false}")).isEqualTo(204);
+        String closed = mvc.perform(get(detailUrl).header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(closed, "$.versions[0].privacyFlagged")).isFalse();
     }
 
     @Test
     void req35_oneUserCanFlagOnlyAFewTimesPerHour() throws Exception {
         String rater = token();
+        // 받을 수 없는 알림(없는 버전)은 횟수를 쓰지 않는다.
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/versions/" + UUID.randomUUID() + "/privacy-flag").header("X-Anon-Token", rater)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(404));
+        }
         int last = 0;
         for (int i = 0; i < 4; i++) {
             Pub p = publishedResume(token(), "resume-flag-limit-" + i);
@@ -1067,7 +1080,9 @@ class ReviewApiTest {
         Pub p = publishedResume(owner, "contact");
         String ok = "경력은 좋은데 성과 수치가 없어 아쉽습니다.";
         for (String bad : new String[] {ok + " 궁금하면 me@example.com 으로 연락 주세요.", ok + " 010-1234-5678 로 전화 주세요.",
-            ok + " https://example.com/consulting 참고하세요.", ok + " www.example.com 에서 첨삭해 드려요."}) {
+            ok + " https://example.com/consulting 참고하세요.", ok + " www.example.com 에서 첨삭해 드려요.",
+            ok + " t.me/myhandle 로 오세요.", ok + " open.kakao.com/o/abcd 로 오세요.", ok + " 010/1234/5678",
+            ok + " ０１０-１２３４-５６７８", ok + " me＠example.com", ok + " 010\u200B-1234-5678", ok + " +1 415 555 1234"}) {
             MvcResult r = submit(rater, p.versionId(), body(3, bad, "[]"));
             assertThat(r.getResponse().getStatus()).isEqualTo(400);
             assertThat((String) JsonPath.read(r.getResponse().getContentAsString(), "$.fields.summary")).contains("익명");
@@ -1080,7 +1095,8 @@ class ReviewApiTest {
         assertThat(jdbc.queryForObject("select count(*) from review", Integer.class)).isZero();
         // 조언에 흔한 표기(도메인 이름, 연도 범위, 수치)는 막지 않는다.
         MvcResult fine = submit(rater, p.versionId(), body(4,
-                "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요.",
+                "github.com/아이디 같은 포트폴리오 주소를 넣고, 2019-2021 경력의 성과를 30% 같은 수치로 써 보세요."
+                        + " react@18.2.0 대신 최신 버전을 쓰고, 기간 05.2019-2021 표기와 2020.01 2021 2022 를 통일하세요.",
                 "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"2020.03-2021.05 기간에 한 일을 3개로 줄이세요\"}]"));
         assertThat(fine.getResponse().getStatus()).isEqualTo(201);
     }
@@ -1099,7 +1115,8 @@ class ReviewApiTest {
                 + role + "\"" + (focus == null ? "" : ",\"reviewFocus\":\"" + focus + "\"") + "}";
 
         for (String bad : new String[] {"가".repeat(101), "연락은 me@example.com", "010-1234-5678 로 알려 주세요",
-            "https://example.com 참고", "첫 줄\\n둘째 줄"}) {
+            "https://example.com 참고", "첫 줄\\n둘째 줄", "첫 줄\u2028둘째 줄", "뒤집기\u202E글자",
+            "010\u200B-1234-5678", "０１０-１２３４-５６７８", "me＠example.com"}) {
             mvc.perform(put(url).header("X-Anon-Token", owner).contentType(MediaType.APPLICATION_JSON).content(body.apply(bad)))
                     .andExpect(result -> assertThat(result.getResponse().getStatus()).isEqualTo(400));
         }

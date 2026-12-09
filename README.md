@@ -137,6 +137,7 @@ docker compose -p kirothon up -d --build
 | `SIGNUP_MAX_PER_HOUR` | `120` | 한 접속 주소에서 한 시간에 만들 수 있는 익명 계정 수 |
 | `RECOVERY_MAX_FAILURES_PER_HOUR` | `30` | 한 접속 주소에서 한 시간에 틀릴 수 있는 복구 코드 횟수 |
 | `PRIVACY_FLAG_MAX_PER_HOUR` | `3` | 한 사용자가 한 시간에 보낼 수 있는 개인정보 보임 알림 수 |
+| `PRIVACY_FLAG_MAX_PER_ADDRESS_PER_HOUR` | `10` | 한 접속 주소에서 한 시간에 보낼 수 있는 개인정보 보임 알림 수 |
 | `EMPTY_ACCOUNT_MAX_AGE_DAYS` | `30` | 이력서도 남긴 평가도 없는 익명 계정을 지우기까지의 날수 |
 | `TRUSTED_PROXIES` | 같은 기기(127.0.0.1, ::1) | `X-Forwarded-*` 헤더를 믿을 프록시 주소(정규식). 프록시는 클라이언트가 보낸 `X-Forwarded-For`를 덮어써야 한다 |
 
@@ -146,7 +147,7 @@ docker compose -p kirothon up -d --build
 ## 7. 테스트
 
 ```bash
-./gradlew test          # 테스트 278개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
+./gradlew test          # 테스트 279개: JUnit 단위·HTTP 통합 테스트 (PDF 추출, 마스킹 영역, 렌더링 픽셀, 업로드·게시, 평가 API, 접근 경계, 동시성)
 python3 -B -m unittest discover -s tests   # 개발 도구(scripts/) 테스트
 ```
 

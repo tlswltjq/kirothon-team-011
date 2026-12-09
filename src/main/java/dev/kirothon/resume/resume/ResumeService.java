@@ -225,11 +225,16 @@ public class ResumeService {
         if (!v.isPublished()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_PUBLISHED", "게시한 버전만 평가 받기를 멈출 수 있습니다.");
         }
-        versions.markPaused(v.getId(), paused ? Instant.now() : null);
-        if (!paused) {
-            // 다시 받기는 개인정보 알림을 확인했다는 뜻이다(요구사항 35.4).
-            versions.ackPrivacyFlag(v.getId(), Instant.now());
-        }
+        // 한 트랜잭션에서 확인(ack)을 먼저 하고 멈춤을 푼다. 그 사이에 온 알림은 버전 행 잠금을 기다렸다가
+        // 커밋 뒤에 처리되므로, 방금 온 알림이 확인된 것으로 닫히는 일이 없다.
+        tx.executeWithoutResult(status -> {
+            resumes.findByIdForUpdate(resumeId).orElseThrow(ApiException::notFound);
+            if (!paused) {
+                // 다시 받기는 개인정보 알림을 확인했다는 뜻이다(요구사항 35.4).
+                versions.ackPrivacyFlag(v.getId(), Instant.now());
+            }
+            versions.markPaused(v.getId(), paused ? Instant.now() : null);
+        });
     }
 
     /** 제목·지원 직무 검증. 지원 직무는 평가자에게 보이므로 연락처 모양을 받지 않는다(2.12). */
@@ -239,6 +244,9 @@ public class ResumeService {
         }
         if (role.isEmpty() || role.length() > 40) {
             throw ApiException.validation("targetRole", "지원 직무는 1~40자여야 합니다.");
+        }
+        if (MaskRegionFinder.hasHiddenOrLineBreak(role)) {
+            throw ApiException.validation("targetRole", "지원 직무에 쓸 수 없는 문자가 있습니다.");
         }
         if (finder.containsContactPattern(role)) {
             throw ApiException.validation("targetRole", "지원 직무에는 이메일·전화번호·URL·주민등록번호·생년월일을 쓸 수 없습니다.");
@@ -263,7 +271,7 @@ public class ResumeService {
             if (focus.length() > 100) {
                 throw ApiException.validation("reviewFocus", "평가자에게 남길 말은 100자까지 쓸 수 있습니다.");
             }
-            if (focus.chars().anyMatch(Character::isISOControl)) {
+            if (MaskRegionFinder.hasHiddenOrLineBreak(focus)) {
                 throw ApiException.validation("reviewFocus", "평가자에게 남길 말은 한 줄로 써 주세요.");
             }
             if (finder.containsContactPattern(focus)) {
