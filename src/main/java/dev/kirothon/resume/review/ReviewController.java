@@ -31,7 +31,7 @@ public class ReviewController {
     public ResponseEntity<ReviewTargetView> next(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
                                                  @RequestParam(value = "skip", required = false) String skip,
                                                  @RequestParam(value = "resume", required = false) String resume) {
-        return service.next(user.getId(), parse(skip), parse(resume))
+        return service.next(user.getId(), parseList(skip), parse(resume))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -82,6 +82,23 @@ public class ReviewController {
             }
         });
         return ResponseEntity.noContent().build();
+    }
+
+    static final int MAX_SKIPS = 20;
+
+    /** 쉼표로 나눈 skip 목록. 형식이 틀린 값은 버리고 앞에서부터 MAX_SKIPS개만 본다. */
+    private static java.util.List<UUID> parseList(String skip) {
+        java.util.List<UUID> out = new java.util.ArrayList<>();
+        if (skip == null) {
+            return out;
+        }
+        for (String part : skip.split(",", MAX_SKIPS + 1)) {
+            UUID id = parse(part);
+            if (id != null && !out.contains(id) && out.size() < MAX_SKIPS) {
+                out.add(id);
+            }
+        }
+        return out;
     }
 
     /** 형식이 틀린 skip·resume은 없는 것으로 본다. */

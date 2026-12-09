@@ -1028,6 +1028,28 @@ class ReviewApiTest {
         assertThat(last).isEqualTo(429);
     }
 
+    @Test
+    void req6_7_skipListExcludesAllSkippedWhileOthersRemain() throws Exception {
+        String rater = token();
+        Pub a = publishedResume(token(), "skip-a");
+        Pub b = publishedResume(token(), "skip-b");
+        Pub c = publishedResume(token(), "skip-c");
+        // a, b를 건너뛰면 남은 c만 나온다(형식이 틀린 값과 중복은 무시).
+        for (int i = 0; i < 5; i++) {
+            String body = mvc.perform(get("/api/review-queue/next")
+                    .param("skip", b.versionId() + ",not-a-uuid," + a.versionId() + "," + b.versionId())
+                    .header("X-Anon-Token", rater)).andReturn().getResponse().getContentAsString();
+            assertThat((String) JsonPath.read(body, "$.versionId")).isEqualTo(c.versionId().toString());
+        }
+        // 전부 건너뛰었으면 방금 건너뛴 것(맨 앞)만 빼고 고른다.
+        for (int i = 0; i < 5; i++) {
+            String body = mvc.perform(get("/api/review-queue/next")
+                    .param("skip", c.versionId() + "," + a.versionId() + "," + b.versionId())
+                    .header("X-Anon-Token", rater)).andReturn().getResponse().getContentAsString();
+            assertThat((String) JsonPath.read(body, "$.versionId")).isNotEqualTo(c.versionId().toString());
+        }
+    }
+
     // ---------- 27: 도움이 됐어요 ----------
 
     @Test

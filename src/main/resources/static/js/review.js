@@ -73,9 +73,29 @@ function updateCounter() {
   }
 }
 
+// 이번 방문에서 건너뛴 이력서(요구사항 6.7): 탭을 닫으면 잊는다. 가장 최근 것이 맨 앞.
+const MAX_SKIPS = 20;
+function skippedIds() {
+  try {
+    const list = JSON.parse(sessionStorage.getItem('skippedVersions') || '[]');
+    return Array.isArray(list) ? list.filter((v) => typeof v === 'string').slice(0, MAX_SKIPS) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function rememberSkip(id) {
+  const list = [id, ...skippedIds().filter((v) => v !== id)].slice(0, MAX_SKIPS);
+  try { sessionStorage.setItem('skippedVersions', JSON.stringify(list)); } catch (e) { /* 저장 못 해도 건너뛰기는 된다 */ }
+}
+function forgetSkips() {
+  try { sessionStorage.removeItem('skippedVersions'); } catch (e) { /* 무시 */ }
+}
+
 function fetchNext(skip, resume) {
   const q = new URLSearchParams();
-  if (skip) q.set('skip', skip);
+  // 링크나 쓰던 평가로 특정 이력서를 여는 중이 아니면, 건너뛴 이력서들을 함께 보낸다.
+  const skips = [...new Set([skip, ...skippedIds()].filter(Boolean))].slice(0, MAX_SKIPS);
+  if (skips.length) q.set('skip', skips.join(','));
   if (resume) q.set('resume', resume);
   const qs = q.toString();
   return api(`/api/review-queue/next${qs ? `?${qs}` : ''}`);
@@ -201,6 +221,10 @@ async function loadNext(skip, opts = {}) {
     }
     if (opts.prevId && target.versionId === opts.prevId) {
       banner('다른 이력서가 없어서 같은 이력서를 다시 보여 드려요.', 'warn');
+    } else if (opts.prevId && skippedIds().includes(target.versionId)) {
+      // 건너뛴 이력서를 한 바퀴 다 돌았다. 기억을 비우고 처음부터 다시 돈다.
+      forgetSkips();
+      banner('건너뛴 이력서를 모두 봤어요. 처음부터 다시 보여 드려요.', 'warn');
     }
     state.target = target;
     status('');
@@ -555,6 +579,7 @@ $('other-btn').addEventListener('click', () => {
     if (!window.confirm('작성 중인 핀과 총평이 사라져요. 건너뛸까요?')) return;
   }
   const prevId = state.target ? state.target.versionId : null;
+  if (prevId) rememberSkip(prevId);
   loadNext(prevId, { prevId });
 });
 

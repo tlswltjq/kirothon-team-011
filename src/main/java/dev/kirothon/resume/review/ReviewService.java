@@ -85,6 +85,15 @@ public class ReviewService {
      * 아니면(평가함, 내려감, 멈춤, 내 것) 평소대로 고른다. 후보가 아닌 버전의 존재 여부는 드러나지 않는다.
      */
     public Optional<ReviewTargetView> next(UUID me, UUID skip, UUID resume) {
+        return next(me, skip == null ? List.of() : List.of(skip), resume);
+    }
+
+    /**
+     * skips: 이번 방문에서 건너뛴 버전들(가장 최근 것이 맨 앞). 남는 후보가 있으면 모두 빼고, 없으면(전부 건너뜀)
+     * 방금 건너뛴 것 하나만 빼서 같은 이력서가 바로 다시 나오지 않게 한다.
+     */
+    public Optional<ReviewTargetView> next(UUID me, List<UUID> skips, UUID resume) {
+        UUID skip = skips.isEmpty() ? null : skips.get(0);
         List<UUID> candidates = new ArrayList<>(reviews.candidateVersionIds(me));
         if (candidates.isEmpty()) {
             return Optional.empty();
@@ -92,7 +101,11 @@ public class ReviewService {
         if (resume != null && candidates.contains(resume)) {
             return Optional.of(target(resume));
         }
-        if (skip != null && candidates.size() >= 2) {
+        List<UUID> remaining = new ArrayList<>(candidates);
+        remaining.removeAll(skips);
+        if (!remaining.isEmpty()) {
+            candidates = remaining;
+        } else if (skip != null && candidates.size() >= 2) {
             candidates.remove(skip);
         }
         if (MODE_FAIR.equals(queueMode)) {

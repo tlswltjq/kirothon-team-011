@@ -188,6 +188,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 40. 확장 27: 버전별 반영 현황 (2026-12-09 구현)
   - `AnnotationRepository.pinCounts`, 버전 요약의 `pinCount`·`resolvedPinCount`, 버전 줄 표시
   - _요구사항: 39.1~39.2_
+- [x] 41. 확장 28: 건너뛴 이력서 기억하기 (2026-12-09 구현)
+  - `GET /api/review-queue/next?skip=`의 쉼표 목록, `review.js`의 `skippedVersions`(sessionStorage)
+  - _요구사항: 6.7_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 
