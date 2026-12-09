@@ -30,6 +30,7 @@ export function clearIdentity() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(NICK_KEY);
   localStorage.removeItem(RECOVERY_KEY);
+  localStorage.removeItem('reviewDraft'); // 쓰던 평가(요구사항 26)는 그 익명 계정의 것이다.
 }
 
 // 복구 코드는 발급 응답에서만 온다. 사용자가 '적어 뒀어요'를 누를 때까지만 브라우저에 두고 그 뒤 지운다.
