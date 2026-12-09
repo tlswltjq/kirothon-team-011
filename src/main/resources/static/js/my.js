@@ -70,6 +70,35 @@ function showError(e) {
   if (msg) setStatus(msg);
 }
 
+function resumeRow(r) {
+  const btn = el('button', { text: '열기', attrs: { type: 'button' } });
+  btn.addEventListener('click', () => openResume(r.resumeId));
+  const li = el('li', { attrs: { 'data-id': r.resumeId } },
+    el('strong', { text: r.title }),
+    el('span', { text: `지원 직무: ${r.targetRole || '-'}` }),
+    el('span', { text: `최신 v${r.latestVersionNo}` }),
+    el('span', { text: `평가 ${r.reviewCount}개` }));
+  if (r.newReviewCount > 0) li.appendChild(el('span', { text: `새 평가 ${r.newReviewCount}개`, cls: 'my-badge my-new' }));
+  li.appendChild(btn);
+  return li;
+}
+
+// 평가를 열거나 숨긴 뒤 이력서 목록 줄의 평가 수·새 평가 수를 다시 맞춘다. 실패해도 화면은 그대로 둔다.
+async function refreshListRows() {
+  try {
+    const items = await api('/api/my/resumes');
+    for (const r of items) {
+      const old = document.querySelector(`#resume-list li[data-id="${CSS.escape(String(r.resumeId))}"]`);
+      if (!old) continue;
+      const row = resumeRow(r);
+      row.className = old.className; // 선택 표시 유지
+      old.replaceWith(row);
+    }
+  } catch (e) {
+    // 다음 새로 고침에서 맞춰진다.
+  }
+}
+
 async function loadList() {
   setStatus('불러오는 중이에요…', true);
   show('error-state', false);
@@ -88,18 +117,7 @@ async function loadList() {
     show('list-section', true);
     const ul = $('resume-list');
     clear(ul);
-    for (const r of items) {
-      const btn = el('button', { text: '열기', attrs: { type: 'button' } });
-      btn.addEventListener('click', () => openResume(r.resumeId));
-      const li = el('li', { attrs: { 'data-id': r.resumeId } },
-        el('strong', { text: r.title }),
-        el('span', { text: `지원 직무: ${r.targetRole || '-'}` }),
-        el('span', { text: `최신 v${r.latestVersionNo}` }),
-        el('span', { text: `평가 ${r.reviewCount}개` }));
-      if (r.newReviewCount > 0) li.appendChild(el('span', { text: `새 평가 ${r.newReviewCount}개`, cls: 'my-badge my-new' }));
-      li.appendChild(btn);
-      ul.appendChild(li);
-    }
+    for (const r of items) ul.appendChild(resumeRow(r));
     const wanted = new URLSearchParams(window.location.search).get('resumeId');
     const hit = wanted && items.find((r) => String(r.resumeId) === wanted);
     if (hit) await openResume(hit.resumeId, true);
@@ -332,6 +350,7 @@ async function openVersion(resumeId, v) {
     const row = document.querySelector(`#version-list li[data-no="${v.versionNo}"] .my-new`);
     if (row) row.remove();
     refreshNewReviews();
+    refreshListRows();
     state.version = v;
     state.wraps = wraps;
     state.filter = null;
@@ -351,7 +370,9 @@ async function openVersion(resumeId, v) {
 function renderFilter() {
   const box = $('reviewer-filter');
   clear(box);
-  const labels = [...new Set(state.reviews.map((r) => r.reviewerLabel))].sort((a, b) => a - b);
+  // 숨긴 평가의 평가자는 고르는 대상에서 뺀다(숨긴 평가 카드는 '전체'에서 계속 보인다).
+  const labels = [...new Set(state.reviews.filter((r) => !r.hidden).map((r) => r.reviewerLabel))].sort((a, b) => a - b);
+  if (state.filter !== null && !labels.includes(state.filter)) state.filter = null;
   show('reviewer-filter', labels.length > 1);
   if (labels.length <= 1) return;
   const add = (label, text, color) => {

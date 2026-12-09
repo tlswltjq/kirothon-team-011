@@ -94,4 +94,37 @@ class ReviewRateLimitTest {
                 Timestamp.from(Instant.now().minus(61, ChronoUnit.MINUTES)), a);
         assertThat(submit(rater, c).getResponse().getStatus()).isEqualTo(201);
     }
+
+    @Test
+    void req21_parallelSubmitsCannotExceedTheLimit() throws Exception {
+        List<UUID> targets = new java.util.ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            targets.add(publish(token(), "p" + i));
+        }
+        String rater = token();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+        for (UUID t : targets) {
+            results.add(pool.submit(() -> {
+                go.await();
+                return submit(rater, t).getResponse().getStatus();
+            }));
+        }
+        go.countDown();
+        int created = 0;
+        int limited = 0;
+        for (java.util.concurrent.Future<Integer> f : results) {
+            int status = f.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            if (status == 201) {
+                created++;
+            } else if (status == 429) {
+                limited++;
+            }
+        }
+        pool.shutdown();
+        assertThat(created).isEqualTo(2);
+        assertThat(limited).isEqualTo(4);
+        assertThat(jdbc.queryForObject("select count(*) from review", Integer.class)).isEqualTo(2);
+    }
 }

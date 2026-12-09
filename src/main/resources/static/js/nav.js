@@ -23,7 +23,9 @@ export function renderNav() {
 
 // 새 평가 알림(요구사항 23): '내 이력서' 옆에 새로 온 평가 수를 붙인다. 실패해도 화면을 막지 않는다.
 // api()를 쓰지 않는 이유: 여기서 401이 나도 저장된 토큰을 지우지 않기 위해서다.
+let newReviewSeq = 0;
 export async function refreshNewReviews() {
+  const seq = ++newReviewSeq;
   const link = document.querySelector('#nav a[href="my.html"]');
   const token = getToken();
   if (!link || !token) return;
@@ -34,6 +36,7 @@ export async function refreshNewReviews() {
   } catch (e) {
     count = 0;
   }
+  if (seq !== newReviewSeq) return; // 늦게 도착한 예전 응답은 버린다.
   const old = link.querySelector('.nav-new');
   if (old) old.remove();
   if (count > 0) {

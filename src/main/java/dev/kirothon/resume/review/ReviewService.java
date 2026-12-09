@@ -45,16 +45,19 @@ public class ReviewService {
     private final TransactionTemplate tx;
     private final String queueMode;
     private final int maxPerHour;
+    private final dev.kirothon.resume.user.AnonUserRepository users;
 
     public ReviewService(ReviewRepository reviews, AnnotationRepository annotations, ResumeRepository resumes,
                          ResumeVersionRepository versions, PageImageRepository images, RandomPicker picker,
                          PlatformTransactionManager txManager,
+                         dev.kirothon.resume.user.AnonUserRepository users,
                          @Value("${app.review-queue.mode:uniform}") String queueMode,
                          @Value("${app.review.max-per-hour:30}") int maxPerHour) {
         if (maxPerHour < 1) {
             throw new IllegalArgumentException("app.review.max-per-hour must be at least 1");
         }
         this.maxPerHour = maxPerHour;
+        this.users = users;
         String mode = queueMode == null ? "" : queueMode.strip().toLowerCase(java.util.Locale.ROOT);
         if (!mode.equals(MODE_UNIFORM) && !mode.equals(MODE_FAIR)) {
             throw new IllegalArgumentException("app.review-queue.mode must be uniform or fair");
@@ -173,16 +176,16 @@ public class ReviewService {
         if (reviews.existsByVersionIdAndReviewerId(versionId, reviewerId)) {
             throw duplicate();
         }
-        // 도배 방지(요구사항 21): 한 익명 사용자가 한 시간에 남길 수 있는 평가 수를 제한한다.
-        // 동시 제출이 한두 건 넘칠 수 있는 느슨한 상한이다.
-        if (reviews.countByReviewerIdAndCreatedAtAfter(reviewerId,
-                java.time.Instant.now().minus(java.time.Duration.ofHours(1))) >= maxPerHour) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REVIEW_RATE_LIMITED",
-                    "한 시간에 남길 수 있는 평가 수를 넘었습니다. 잠시 뒤 다시 시도해 주세요.");
-        }
-
         try {
             tx.executeWithoutResult(status -> {
+                // 도배 방지(요구사항 21): 평가자 행을 잠가 같은 사용자의 제출을 하나씩 처리하고, 잠근 뒤에 센다.
+                users.findByIdForUpdate(reviewerId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                        "UNAUTHENTICATED", "익명 토큰이 없거나 올바르지 않습니다."));
+                if (reviews.countByReviewerIdAndCreatedAtAfter(reviewerId,
+                        java.time.Instant.now().minus(java.time.Duration.ofHours(1))) >= maxPerHour) {
+                    throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REVIEW_RATE_LIMITED",
+                            "한 시간에 남길 수 있는 평가 수를 넘었습니다. 잠시 뒤 다시 시도해 주세요.");
+                }
                 // 이력서 삭제(purge)와 직렬화: 잠근 뒤에도 버전이 게시 상태로 남아 있을 때만 저장한다.
                 resumes.findByIdForUpdate(owner.getId()).orElseThrow(ApiException::notFound);
                 published(versionId);
@@ -261,10 +264,15 @@ public class ReviewService {
     public List<OwnerReviewView> ownerReviews(UUID ownerId, UUID resumeId, int no) {
         Resume r = resumes.findByIdAndOwnerId(resumeId, ownerId).orElseThrow(ApiException::notFound);
         ResumeVersion v = versions.findByResumeIdAndVersionNo(r.getId(), no).orElseThrow(ApiException::notFound);
-        // 목록을 연 시각을 남긴다(요구사항 23). 읽기 전에 잰 시각이라, 읽는 사이 들어온 평가는 계속 '새 평가'다.
-        java.time.Instant seenAt = java.time.Instant.now();
-        List<Review> ordered = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
-        versions.markReviewsSeen(v.getId(), seenAt);
+        // 목록을 연 시각을 남긴다(요구사항 23). 제출은 이력서 행을 잠근 채 작성 시각을 찍으므로, 같은 잠금 안에서
+        // 시각을 재고 읽으면 그 시각 이전의 평가는 모두 이 목록에 들어 있다(놓치는 평가가 없다).
+        List<Review> ordered = tx.execute(status -> {
+            resumes.findByIdForUpdate(r.getId()).orElseThrow(ApiException::notFound);
+            java.time.Instant seenAt = java.time.Instant.now();
+            List<Review> rows = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
+            versions.markReviewsSeen(v.getId(), seenAt);
+            return rows;
+        });
         if (ordered.isEmpty()) {
             return List.of();
         }
