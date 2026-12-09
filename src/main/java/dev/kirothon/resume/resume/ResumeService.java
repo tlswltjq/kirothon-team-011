@@ -61,6 +61,9 @@ public class ResumeService {
             "글자를 읽을 수 없는 PDF(스캔본)라 자동으로 가리지 못했어요. 가릴 곳을 직접 드래그해서 모두 가리세요";
     static final int MIN_MANUAL_SIDE_PX = 4;
     static final int MAX_MANUAL_PER_PAGE = 50;
+    /** 계정당 이력서 수와 이력서당 버전 수의 상한(요구사항 41.4): 한 계정이 쓰는 디스크를 묶는다. */
+    static final int MAX_RESUMES_PER_ACCOUNT = 20;
+    static final int MAX_VERSIONS_PER_RESUME = 30;
     private static final float EPS = 0.01f;
     private final java.util.concurrent.Semaphore diffSlots = new java.util.concurrent.Semaphore(2);
 
@@ -102,15 +105,25 @@ public class ResumeService {
         String role = targetRole == null ? "" : targetRole.strip();
         checkMeta(t, role);
         checkFile(pdf);
+        // 렌더링 전에 먼저 보고(헛일 방지), 사용자 행을 잠근 뒤에 다시 본다(동시 업로드).
+        checkResumeQuota(ownerId);
         Processed p = processor.process(pdf, List.of());
         return tx.execute(status -> {
             // 처리하는 사이 계정이 지워졌으면 주인 없는 이력서를 만들지 않는다.
             users.findByIdForUpdate(ownerId).orElseThrow(ResumeService::accountGone);
+            checkResumeQuota(ownerId);
             Resume resume = resumes.save(new Resume(ownerId, t, role));
             ResumeVersion v = new ResumeVersion(resume.getId(), 1);
             storePreview(v, p, pdf);
             return new UploadResponse(resume.getId(), 1, view(v));
         });
+    }
+
+    private void checkResumeQuota(UUID ownerId) {
+        if (resumes.countByOwnerId(ownerId) >= MAX_RESUMES_PER_ACCOUNT) {
+            throw new ApiException(HttpStatus.CONFLICT, "RESUME_LIMIT",
+                    "이력서는 " + MAX_RESUMES_PER_ACCOUNT + "개까지 둘 수 있어요. 쓰지 않는 이력서를 지운 뒤 다시 올려 주세요.");
+        }
     }
 
     public UploadResponse addVersion(UUID ownerId, UUID resumeId, byte[] pdf) {
@@ -149,8 +162,12 @@ public class ResumeService {
                     drafts.deleteByVersion(id);
                     v = versions.findById(id).orElseThrow(ApiException::notFound);
                 } else {
-                    int next = versions.findByResumeIdOrderByVersionNoAsc(resume.getId()).stream()
-                            .mapToInt(ResumeVersion::getVersionNo).max().orElse(0) + 1;
+                    List<ResumeVersion> all = versions.findByResumeIdOrderByVersionNoAsc(resume.getId());
+                    if (all.size() >= MAX_VERSIONS_PER_RESUME) {
+                        throw new ApiException(HttpStatus.CONFLICT, "VERSION_LIMIT",
+                                "한 이력서에는 버전을 " + MAX_VERSIONS_PER_RESUME + "개까지 둘 수 있어요. 새 이력서로 올려 주세요.");
+                    }
+                    int next = all.stream().mapToInt(ResumeVersion::getVersionNo).max().orElse(0) + 1;
                     v = new ResumeVersion(resume.getId(), next);
                 }
                 storePreview(v, p, pdf);

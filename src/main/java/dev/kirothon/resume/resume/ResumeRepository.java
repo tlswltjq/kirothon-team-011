@@ -29,4 +29,6 @@ public interface ResumeRepository extends JpaRepository<Resume, UUID> {
     int markSample(@Param("id") UUID id);
 
     boolean existsByOwnerId(UUID ownerId);
+
+    long countByOwnerId(UUID ownerId);
 }

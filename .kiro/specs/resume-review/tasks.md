@@ -199,7 +199,8 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
   - _요구사항: 40.1~40.2_
 - [x] 44. 확장 31: 업로드 상한 (2026-12-09 구현)
   - `UploadLimiter`, `MyResumeController.checkUploadLimit`, 설정 `UPLOAD_MAX_PER_HOUR`·`UPLOAD_MAX_PER_ADDRESS_PER_HOUR`
-  - _요구사항: 41.1~41.3_
+  - 계정당 이력서 20개·이력서당 버전 30개 상한(`ResumeService.checkResumeQuota`)
+  - _요구사항: 41.1~41.4_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

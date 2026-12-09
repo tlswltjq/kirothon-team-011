@@ -592,6 +592,29 @@ class MyResumeApiTest {
     }
 
     @Test
+    void req41_4_accountHoldsAtMostTwentyResumes() throws Exception {
+        String token = newToken();
+        String first = JsonPath.read(mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.resumeId");
+        UUID owner = resumes.findById(UUID.fromString(first)).orElseThrow().getOwnerId();
+        // 업로드 상한(시간당 20)과 겹치지 않게 나머지 19개는 저장소로 바로 넣는다.
+        for (int i = 0; i < ResumeService.MAX_RESUMES_PER_ACCOUNT - 1; i++) {
+            resumes.save(new Resume(owner, "채움 " + i, "백엔드"));
+        }
+        mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RESUME_LIMIT"));
+        assertThat(resumes.countByOwnerId(owner)).isEqualTo(ResumeService.MAX_RESUMES_PER_ACCOUNT);
+        // 하나를 지우면 다시 올릴 수 있다.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/my/resumes/" + first)
+                .header("X-Anon-Token", token)).andExpect(status().isNoContent());
+        mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void req40_messengerHandleFromARealPdfIsMaskedAndCounted() throws Exception {
         String token = newToken();
         byte[] pdf = ResumePdfs.lines("Jane Doe", "KakaoTalk ID: jane_doe92", "Telegram: @janedoe",
