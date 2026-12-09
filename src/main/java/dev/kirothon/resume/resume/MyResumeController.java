@@ -35,9 +35,19 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/my/resumes")
 public class MyResumeController {
     private final ResumeService service;
+    private final UploadLimiter uploads;
 
-    public MyResumeController(ResumeService service) {
+    public MyResumeController(ResumeService service, UploadLimiter uploads) {
         this.service = service;
+        this.uploads = uploads;
+    }
+
+    /** 업로드 상한(요구사항 41): 파일을 읽고 렌더링하기 전에 확인한다. */
+    private void checkUploadLimit(AnonUser user, jakarta.servlet.http.HttpServletRequest http) {
+        if (!uploads.tryAcquire(user.getId(), http.getRemoteAddr())) {
+            throw new dev.kirothon.resume.web.ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                    "UPLOAD_RATE_LIMITED", "이력서를 너무 자주 올렸어요. 잠시 뒤에 다시 시도해 주세요.");
+        }
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -45,7 +55,9 @@ public class MyResumeController {
             @RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
             @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "targetRole", required = false) String targetRole,
-            @RequestParam(value = "file", required = false) MultipartFile file) {
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            jakarta.servlet.http.HttpServletRequest http) {
+        checkUploadLimit(user, http);
         return ResponseEntity.status(201).body(service.createResume(user.getId(), title, targetRole, bytes(file)));
     }
 
@@ -72,7 +84,9 @@ public class MyResumeController {
     public ResponseEntity<UploadResponse> addVersion(
             @RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
             @PathVariable UUID resumeId,
-            @RequestParam(value = "file", required = false) MultipartFile file) {
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            jakarta.servlet.http.HttpServletRequest http) {
+        checkUploadLimit(user, http);
         return ResponseEntity.status(201).body(service.addVersion(user.getId(), resumeId, bytes(file)));
     }
 

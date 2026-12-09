@@ -197,6 +197,9 @@ MVP 핵심은 이력서 마스킹과 익명 평가다(2026-11-14 사용자 결�
 - [x] 43. 확장 30: 메신저·SNS 아이디 자동 가림 (2026-12-09 구현)
   - `MaskRegionFinder.HANDLE`, `RegionType.HANDLE`, 미리보기 개수 표시
   - _요구사항: 40.1~40.2_
+- [x] 44. 확장 31: 업로드 상한 (2026-12-09 구현)
+  - `UploadLimiter`, `MyResumeController.checkUploadLimit`, 설정 `UPLOAD_MAX_PER_HOUR`·`UPLOAD_MAX_PER_ADDRESS_PER_HOUR`
+  - _요구사항: 41.1~41.3_
 
 ## UX 개편 (ux-flow.md 8절, 2026-11-14)
 

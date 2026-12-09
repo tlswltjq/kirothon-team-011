@@ -574,6 +574,24 @@ class MyResumeApiTest {
     }
 
     @Test
+    void req41_uploadsAreCappedPerUserPerHour() throws Exception {
+        String token = newToken();
+        // 형식이 틀린 파일도 횟수에 든다(읽고 검사하는 일이 서버 일을 시키기 때문이다).
+        for (int i = 0; i < 20; i++) {
+            mvc.perform(multipart("/api/my/resumes").file(new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[] {1}))
+                    .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                    .andExpect(status().is4xxClientError()).andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.not("UPLOAD_RATE_LIMITED")));
+        }
+        mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", token))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("UPLOAD_RATE_LIMITED"));
+        // 다른 사용자는 영향을 받지 않는다.
+        mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "제목").param("targetRole", "백엔드").header("X-Anon-Token", newToken()))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void req40_messengerHandleFromARealPdfIsMaskedAndCounted() throws Exception {
         String token = newToken();
         byte[] pdf = ResumePdfs.lines("Jane Doe", "KakaoTalk ID: jane_doe92", "Telegram: @janedoe",

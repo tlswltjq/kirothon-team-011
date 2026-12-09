@@ -110,6 +110,7 @@ sequenceDiagram
 | ReviewService | 핀 분류 | 제출 본문의 핀에 선택 필드 `category`. `annotation.category`(varchar 10, null 허용)에 저장하고 주인용 핀 응답에 `category`로 돌려준다. 화면은 `review.js`의 선택 상자, `my.js`의 핀 목록·통계·Markdown | 38.x |
 | ResumeService | 버전별 반영 현황 | 버전 요약에 `pinCount`, `resolvedPinCount`(`AnnotationRepository.pinCounts`, 숨긴 평가 제외). `my.js`의 버전 줄과 `renderProgress`가 같은 숫자를 쓴다 | 39.x |
 | MaskRegionFinder | 메신저·SNS 아이디 자동 가림 | `HANDLE` 정규식(서비스 이름 + 쌍점 + 아이디)으로 찾아 `RegionType.HANDLE` 영역을 만든다. 미리보기 `counts.HANDLE` | 40.x |
+| MyResumeController | 업로드 상한 | `UploadLimiter`(사용자별·주소별 시간당 상한, 메모리)를 `POST /api/my/resumes`와 `POST .../versions`에서 서비스 호출 전에 확인. 넘으면 429 `UPLOAD_RATE_LIMITED` | 41.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |
 | MaskRegionFinder | 주민번호·생년월일 자동 가림 | `RegionType.IDNUM` 정규식(전화보다 먼저 검사). `mask_region.type`은 `RegionTypeConverter`로 저장하는 평범한 문자열 열(값 목록 제약 없음). 예전에 생긴 값 목록 CHECK 제약은 `SchemaFixups`가 기동 때 제거 | 28.x |
 | MaskRegionFinder | 주소 자동 가림 | `RegionType.ADDRESS`: 표지+쌍점부터 줄 끝까지. 이메일·홈페이지 주소 등은 부정 후방 탐색으로 제외 | 29.x |
