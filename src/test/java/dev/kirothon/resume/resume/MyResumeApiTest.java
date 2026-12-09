@@ -585,4 +585,36 @@ class MyResumeApiTest {
                 .andExpect(jsonPath("$.version.preview.counts.ADDRESS").value(2))
                 .andExpect(jsonPath("$.version.preview.counts.IDNUM").value(0));
     }
+
+    @Test
+    void req33_ownerEditsTitleAndTargetRoleWithUploadValidation() throws Exception {
+        String token = newToken();
+        String other = newToken();
+        String rid = JsonPath.read(mvc.perform(multipart("/api/my/resumes").file(file(ResumePdfs.resume("")))
+                        .param("title", "오타 제먹").param("targetRole", "백앤드").header("X-Anon-Token", token))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.resumeId");
+        String url = "/api/my/resumes/" + rid;
+        mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"  고친 제목 \",\"targetRole\":\" 백엔드 개발자 \"}")).andExpect(status().isNoContent());
+        mvc.perform(get(url).header("X-Anon-Token", token))
+                .andExpect(jsonPath("$.title").value("고친 제목"))
+                .andExpect(jsonPath("$.targetRole").value("백엔드 개발자"));
+
+        String[][] bad = {
+            {"{\"title\":\"\",\"targetRole\":\"백엔드\"}", "title"},
+            {"{\"title\":\"" + "가".repeat(61) + "\",\"targetRole\":\"백엔드\"}", "title"},
+            {"{\"title\":\"제목\"}", "targetRole"},
+            {"{\"title\":\"제목\",\"targetRole\":\"" + "가".repeat(41) + "\"}", "targetRole"},
+            {"{\"title\":\"제목\",\"targetRole\":\"연락 010-1234-5678\"}", "targetRole"},
+            {"{\"title\":\"제목\",\"targetRole\":\"me@example.com\"}", "targetRole"},
+        };
+        for (String[] c : bad) {
+            mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON).content(c[0]))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields." + c[1]).exists());
+        }
+        // 남의 이력서는 404이고 값은 그대로다.
+        mvc.perform(put(url).header("X-Anon-Token", other).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"남의 것\",\"targetRole\":\"디자이너\"}")).andExpect(status().isNotFound());
+        mvc.perform(get(url).header("X-Anon-Token", token)).andExpect(jsonPath("$.title").value("고친 제목"));
+    }
 }

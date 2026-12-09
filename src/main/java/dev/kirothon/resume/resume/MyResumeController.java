@@ -144,4 +144,14 @@ public class MyResumeController {
         service.setPaused(user.getId(), resumeId, no, request == null ? null : request.paused());
         return ResponseEntity.noContent().build();
     }
+
+    /** 제목·지원 직무 고치기. 주인 전용, 남의 이력서는 404. */
+    @PutMapping("/{resumeId}")
+    public ResponseEntity<Void> updateMeta(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                           @PathVariable UUID resumeId,
+                                           @RequestBody ResumeViews.MetaRequest request) {
+        service.updateMeta(user.getId(), resumeId, request == null ? null : request.title(),
+                request == null ? null : request.targetRole());
+        return ResponseEntity.noContent().build();
+    }
 }

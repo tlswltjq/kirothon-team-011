@@ -102,6 +102,7 @@ sequenceDiagram
 | RecoveryAddressLimiter | 복구 실패 주소 상한 | `POST /api/users/recover`에서 주소별 정시 구간 실패 수(메모리). `app.recovery.max-failures-per-hour`(기본 30)에 이르면 그 구간 동안 429 `RECOVERY_RATE_LIMITED`. 쿠키 기준 잠금(5회·10분)의 보완 | 14.3 |
 | OwnerReviewController | 새 평가 알림 | `GET /api/my/new-review-count` → {count}. `resume_version.reviews_seen_at`(null 허용)을 평가 목록 조회 때 갱신. 알림 이전 데이터는 `SchemaFixups`가 DB마다 한 번(`app_meta` 표식) 본 것으로 표시. 목록·상세 응답에 `newReviewCount` 추가 | 23.x |
 | MyResumeController | 평가 받기 멈춤(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/paused` {paused} → 204. `resume_version.paused_at`(null 허용). 후보 쿼리와 평가자용 `published()` 확인이 멈춘 버전을 제외 | 24.x |
+| MyResumeController | 제목·지원 직무 고치기(주인 전용) | `PUT /api/my/resumes/{id}` {title,targetRole} → 204. 업로드와 같은 `checkMeta` 검증, 이력서 행 잠금 후 저장 | 33.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |
 | MaskRegionFinder | 주민번호·생년월일 자동 가림 | `RegionType.IDNUM` 정규식(전화보다 먼저 검사). `mask_region.type`은 `RegionTypeConverter`로 저장하는 평범한 문자열 열(값 목록 제약 없음). 예전에 생긴 값 목록 CHECK 제약은 `SchemaFixups`가 기동 때 제거 | 28.x |
 | MaskRegionFinder | 주소 자동 가림 | `RegionType.ADDRESS`: 표지+쌍점부터 줄 끝까지. 이메일·홈페이지 주소 등은 부정 후방 탐색으로 제외 | 29.x |

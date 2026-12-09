@@ -100,15 +100,7 @@ public class ResumeService {
     public UploadResponse createResume(UUID ownerId, String title, String targetRole, byte[] pdf) {
         String t = title == null ? "" : title.strip();
         String role = targetRole == null ? "" : targetRole.strip();
-        if (t.isEmpty() || t.length() > 60) {
-            throw ApiException.validation("title", "제목은 1~60자여야 합니다.");
-        }
-        if (role.isEmpty() || role.length() > 40) {
-            throw ApiException.validation("targetRole", "지원 직무는 1~40자여야 합니다.");
-        }
-        if (finder.containsContactPattern(role)) {
-            throw ApiException.validation("targetRole", "지원 직무에는 이메일·전화번호·URL을 쓸 수 없습니다.");
-        }
+        checkMeta(t, role);
         checkFile(pdf);
         Processed p = processor.process(pdf, List.of());
         return tx.execute(status -> {
@@ -233,6 +225,32 @@ public class ResumeService {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_PUBLISHED", "게시한 버전만 평가 받기를 멈출 수 있습니다.");
         }
         versions.markPaused(v.getId(), paused ? Instant.now() : null);
+    }
+
+    /** 제목·지원 직무 검증. 지원 직무는 평가자에게 보이므로 연락처 모양을 받지 않는다(2.12). */
+    private void checkMeta(String title, String role) {
+        if (title.isEmpty() || title.length() > 60) {
+            throw ApiException.validation("title", "제목은 1~60자여야 합니다.");
+        }
+        if (role.isEmpty() || role.length() > 40) {
+            throw ApiException.validation("targetRole", "지원 직무는 1~40자여야 합니다.");
+        }
+        if (finder.containsContactPattern(role)) {
+            throw ApiException.validation("targetRole", "지원 직무에는 이메일·전화번호·URL을 쓸 수 없습니다.");
+        }
+    }
+
+    /** 제목과 지원 직무를 고친다(요구사항 33). 업로드 때와 같은 검증을 거친다. */
+    public void updateMeta(UUID ownerId, UUID resumeId, String title, String targetRole) {
+        String t = title == null ? "" : title.strip();
+        String role = targetRole == null ? "" : targetRole.strip();
+        checkMeta(t, role);
+        tx.executeWithoutResult(status -> {
+            owned(ownerId, resumeId);
+            Resume r = resumes.findByIdForUpdate(resumeId).orElseThrow(ApiException::notFound);
+            r.rename(t, role);
+            resumes.save(r);
+        });
     }
 
     // ---------- 삭제 (16) ----------

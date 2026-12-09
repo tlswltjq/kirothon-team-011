@@ -51,6 +51,17 @@
       <p id="versions-meta" class="my-meta"></p>
       <ul id="version-list" class="my-list"></ul>
       <p><a id="new-version-link" class="btn secondary" href="upload.html">고친 이력서 올리기</a></p>
+      <details id="meta-edit" class="guide">
+        <summary>제목·지원 직무 고치기</summary>
+        <form id="meta-form" novalidate>
+          <label for="meta-title">제목 (나만 보여요)</label>
+          <input type="text" id="meta-title" maxlength="60" autocomplete="off">
+          <label for="meta-role">지원 직무 (평가자에게 보여요)</label>
+          <input type="text" id="meta-role" maxlength="40" autocomplete="off">
+          <p><button type="submit" id="meta-save">저장</button></p>
+          <p id="meta-msg" class="muted" role="status"></p>
+        </form>
+      </details>
       <details class="my-danger">
         <summary>이 이력서 지우기</summary>
         <p class="muted">이 이력서의 모든 버전, 가린 이미지, 받은 평가와 핀이 서버에서 지워져요. 되돌릴 수 없어요.</p>

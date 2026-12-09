@@ -507,6 +507,19 @@ test('평가 내려받기(Markdown)와 이력서·내 데이터 지우기(요구
   expect(md).toMatch(/- \[x\] \*\*1-1\*\* \(1쪽, 가로 50% · 세로 9%\) 경력 요약이 너무 깁니다/);
   expect((md.match(/^- \[ \] /gm) || []).length).toBe(6);
 
+  // 제목·지원 직무 고치기: 연락처 모양은 거절하고, 고치면 목록과 제목에 바로 반영된다(요구사항 33).
+  await page.locator('#meta-edit summary').click();
+  await page.locator('#meta-role').fill('문의 010-1234-5678');
+  await page.locator('#meta-save').click();
+  await expect(page.locator('#meta-msg')).toContainText('쓸 수 없습니다');
+  await page.locator('#meta-title').fill('고친 제목');
+  await page.locator('#meta-role').fill('플랫폼 엔지니어');
+  await page.locator('#meta-save').click();
+  await expect(page.locator('#meta-msg')).toHaveText('저장했어요.');
+  await expect(page.locator('#versions-title')).toHaveText('버전: 고친 제목');
+  await expect(page.locator('#resume-list li').first()).toContainText('고친 제목');
+  await expect(page.locator('#versions-meta')).toHaveText('지원 직무: 플랫폼 엔지니어');
+
   // 이력서 지우기: 목록이 비고 빈 상태가 나온다.
   await page.locator('#versions-section .my-danger summary').click();
   await page.locator('#delete-resume-btn').click();

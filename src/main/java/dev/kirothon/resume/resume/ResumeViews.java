@@ -41,6 +41,9 @@ public final class ResumeViews {
                                  int reviewCount, Double averageScore, int newReviewCount, boolean paused) {
     }
 
+    public record MetaRequest(String title, String targetRole) {
+    }
+
     public record PauseRequest(Boolean paused) {
     }
 

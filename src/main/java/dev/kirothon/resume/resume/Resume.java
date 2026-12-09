@@ -40,6 +40,12 @@ public class Resume {
         this.createdAt = Instant.now();
     }
 
+    /** 제목과 지원 직무를 고친다(요구사항 33). 값 검증은 서비스가 한다. */
+    public void rename(String title, String targetRole) {
+        this.title = title;
+        this.targetRole = targetRole;
+    }
+
     public UUID getId() {
         return id;
     }
