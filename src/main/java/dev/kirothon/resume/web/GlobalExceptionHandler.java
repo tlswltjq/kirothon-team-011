@@ -90,6 +90,18 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of("METHOD_NOT_ALLOWED", "지원하지 않는 요청 방식입니다."));
     }
 
+    /**
+     * 행 잠금을 기다리다 시간이 넘은 경우(같은 이력서에 무거운 작업이 겹칠 때). 서버 오류가 아니라
+     * 잠시 뒤 다시 하면 되는 상황이라 503과 Retry-After로 알린다.
+     */
+    @ExceptionHandler({org.springframework.dao.PessimisticLockingFailureException.class,
+            org.springframework.dao.QueryTimeoutException.class})
+    public ResponseEntity<ApiError> busy(Exception e) {
+        log.warn("LOCK_WAIT_TIMEOUT type={}", e.getClass().getName());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "2")
+                .body(ApiError.of("BUSY", "지금 다른 작업이 진행 중이에요. 잠시 뒤 다시 시도해 주세요."));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> unexpected(Exception e) {
         // 스택·메시지에 사용자 입력이 섞일 수 있어 예외 클래스 이름만 남긴다.
