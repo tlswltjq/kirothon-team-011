@@ -116,11 +116,21 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await rater.locator('#summary').fill(SUMMARY);
   await rater.locator('input[name=score][value="4"]').check();
   await shot(rater, '03-rater-pins-before-submit');
+
+  // 쓰던 평가 임시 저장: 새로 고쳐도 같은 이력서에 핀·총평·총점이 돌아온다(요구사항 26).
+  await rater.reload();
+  await expect(rater.locator('#done-area .banner')).toContainText('쓰던 평가를 불러왔어요');
+  await expect(rater.locator('.page-wrap .pin')).toHaveCount(2);
+  await expect(comments.nth(0)).toHaveValue('A 수정한 코멘트: 경력 요약을 줄여 보세요');
+  await expect(comments.nth(1)).toHaveValue('C 다시 추가한 코멘트: 성과에 수치를 넣어 주세요');
+  await expect(rater.locator('#summary')).toHaveValue(SUMMARY);
+  await expect(rater.locator('input[name=score][value="4"]')).toBeChecked();
   await rater.locator('#submit-btn').click();
   await expect(rater.locator('#done-area .banner')).toBeVisible();
   // 제출하면 다음 이력서를 자동으로 받는다. 후보가 더 없으니 빈 화면이 뜬다.
   await expect(rater.locator('#empty-area')).toBeVisible();
   await expect(rater.locator('#review-area')).toBeHidden();
+  expect(await rater.evaluate(() => localStorage.getItem('reviewDraft'))).toBeNull();
   await shot(rater, '03b-rater-after-submit');
 
   // ---- 주인: 핀 오버레이와 총평 ----

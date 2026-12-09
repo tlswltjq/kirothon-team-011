@@ -75,9 +75,20 @@ public class ReviewService {
     // ---------- 무작위 평가 대상 (6) ----------
 
     public Optional<ReviewTargetView> next(UUID me, UUID skip) {
+        return next(me, skip, null);
+    }
+
+    /**
+     * resume: 쓰던 평가를 이어 쓰려는 버전(요구사항 26). 아직 내 후보이면 그 버전을 그대로 돌려주고,
+     * 아니면(평가함, 내려감, 멈춤, 내 것) 평소대로 고른다. 후보가 아닌 버전의 존재 여부는 드러나지 않는다.
+     */
+    public Optional<ReviewTargetView> next(UUID me, UUID skip, UUID resume) {
         List<UUID> candidates = new ArrayList<>(reviews.candidateVersionIds(me));
         if (candidates.isEmpty()) {
             return Optional.empty();
+        }
+        if (resume != null && candidates.contains(resume)) {
+            return Optional.of(target(resume));
         }
         if (skip != null && candidates.size() >= 2) {
             candidates.remove(skip);
@@ -85,10 +96,13 @@ public class ReviewService {
         if (MODE_FAIR.equals(queueMode)) {
             candidates = fairFront(candidates);
         }
-        UUID chosen = candidates.get(picker.pick(candidates.size()));
+        return Optional.of(target(candidates.get(picker.pick(candidates.size()))));
+    }
+
+    private ReviewTargetView target(UUID chosen) {
         ResumeVersion v = versions.findById(chosen).orElseThrow(ApiException::notFound);
         Resume r = resumes.findById(v.getResumeId()).orElseThrow(ApiException::notFound);
-        return Optional.of(new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount()));
+        return new ReviewTargetView(v.getId(), v.getVersionNo(), r.getTargetRole(), v.getPageCount());
     }
 
     public String queueMode() {

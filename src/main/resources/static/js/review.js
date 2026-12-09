@@ -70,9 +70,78 @@ function updateCounter() {
   }
 }
 
-function fetchNext(skip) {
-  const q = skip ? `?skip=${encodeURIComponent(skip)}` : '';
-  return api(`/api/review-queue/next${q}`);
+function fetchNext(skip, resume) {
+  const q = new URLSearchParams();
+  if (skip) q.set('skip', skip);
+  if (resume) q.set('resume', resume);
+  const qs = q.toString();
+  return api(`/api/review-queue/next${qs ? `?${qs}` : ''}`);
+}
+
+// 쓰던 평가 임시 저장(요구사항 26): 이 브라우저에만 둔다. 새로 고침·실수로 닫기에서 핀과 총평을 지킨다.
+const DRAFT_KEY = 'reviewDraft';
+let restorePending = true; // 화면을 연 뒤 첫 이력서를 받을 때까지만 임시 저장을 되살린다.
+let saveTimer = null;
+
+function readDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!d || typeof d.versionId !== 'string' || !Array.isArray(d.pins)) return null;
+    return d;
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearDraft() {
+  clearTimeout(saveTimer);
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* 저장소를 못 쓰면 임시 저장 없이 동작한다. */ }
+}
+
+function saveDraft() {
+  clearTimeout(saveTimer);
+  if (!state.target || restorePending) return;
+  const checked = document.querySelector('input[name=score]:checked');
+  const summary = $('summary').value;
+  if (!state.pins.length && !summary.trim() && !checked) {
+    clearDraft();
+    return;
+  }
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      versionId: state.target.versionId,
+      pins: state.pins.map((p) => ({ page: p.page, x: p.x, y: p.y, comment: p.comment })),
+      summary,
+      score: checked ? Number(checked.value) : null,
+    }));
+  } catch (e) {
+    // 용량 초과 등: 임시 저장만 건너뛴다.
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 300);
+}
+
+// 저장된 값은 믿지 않고 모양과 범위를 다시 확인한다.
+function applyDraft(draft, target) {
+  const pins = [];
+  for (const p of draft.pins.slice(0, MAX_PINS)) {
+    if (!p || !Number.isInteger(p.page) || p.page < 1 || p.page > target.pageCount) continue;
+    const x = Number(p.x);
+    const y = Number(p.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    pins.push({ page: p.page, x: clamp01(x), y: clamp01(y), comment: typeof p.comment === 'string' ? p.comment.slice(0, 500) : '' });
+  }
+  state.pins = pins;
+  $('summary').value = typeof draft.summary === 'string' ? draft.summary.slice(0, 1000) : '';
+  updateCounter();
+  if (Number.isInteger(draft.score)) {
+    const radio = document.querySelector(`input[name=score][value="${draft.score}"]`);
+    if (radio) radio.checked = true;
+  }
+  return pins.length > 0 || $('summary').value.trim().length > 0;
 }
 
 // opts.afterSubmit: 제출 직후. opts.prevId: 건너뛰기 전 versionId.
@@ -81,12 +150,15 @@ async function loadNext(skip, opts = {}) {
   state.busy = true;
   const seq = ++state.loadSeq;
   resetView();
+  // 첫 로드에서는 쓰던 평가를 되살리고, 그 뒤(제출·건너뛰기)에는 지난 임시 저장을 버린다.
+  const draft = restorePending ? readDraft() : null;
+  if (!restorePending) clearDraft();
   status('평가할 이력서를 고르는 중이에요…');
   try {
     await ensureAnon();
     let target;
     try {
-      target = await fetchNext(skip);
+      target = await fetchNext(skip, draft && draft.versionId);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await ensureAnon(); // api.js가 지운 토큰을 새로 받고 한 번만 다시 요청
@@ -96,6 +168,9 @@ async function loadNext(skip, opts = {}) {
       }
     }
     if (seq !== state.loadSeq) return;
+    restorePending = false;
+    const restored = !!(draft && target && target.versionId === draft.versionId);
+    if (!restored) clearDraft();
     if (!target) {
       showEmpty(opts.afterSubmit);
       return;
@@ -109,6 +184,9 @@ async function loadNext(skip, opts = {}) {
     $('target-version').textContent = `· v${target.versionNo} · ${target.pageCount}쪽`;
     $('review-area').classList.remove('hidden');
     buildPages();
+    if (restored && applyDraft(draft, target)) {
+      banner('쓰던 평가를 불러왔어요. 이어서 써 주세요.', 'ok');
+    }
     renderPins();
   } catch (err) {
     if (err instanceof ApiError) {
@@ -437,6 +515,12 @@ $('other-btn').addEventListener('click', () => {
 });
 
 $('retry-btn').addEventListener('click', () => loadNext(null));
+
+// 핀·코멘트·총평·총점이 바뀔 때마다 잠깐 뒤 임시 저장한다. 화면을 떠날 때는 바로 저장한다.
+for (const type of ['input', 'change', 'click', 'keyup', 'pointerup']) {
+  $('review-area').addEventListener(type, scheduleSave);
+}
+window.addEventListener('pagehide', saveDraft);
 
 renderNav();
 loadNext(null).finally(showPolicy);

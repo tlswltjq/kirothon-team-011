@@ -896,6 +896,32 @@ class ReviewApiTest {
                 Integer.class)).isZero();
     }
 
+    // ---------- 26: 쓰던 평가 이어 쓰기 ----------
+
+    @Test
+    void req26_resumeParamReturnsThatVersionOnlyWhileItIsStillACandidate() throws Exception {
+        String ownerA = token();
+        String ownerB = token();
+        String rater = token();
+        Pub a = publishedResume(ownerA, "resume-a");
+        Pub b = publishedResume(ownerB, "resume-b");
+        for (Pub want : new Pub[] {a, b, a, b}) {
+            String body = mvc.perform(get("/api/review-queue/next").param("resume", want.versionId().toString())
+                    .header("X-Anon-Token", rater)).andReturn().getResponse().getContentAsString();
+            assertThat((String) JsonPath.read(body, "$.versionId")).isEqualTo(want.versionId().toString());
+        }
+        // 이미 평가한 버전, 내 버전, 없는 버전, 형식이 틀린 값은 무시하고 평소대로 고른다.
+        review(rater, a, 4);
+        for (String ignored : new String[] {a.versionId().toString(), UUID.randomUUID().toString(), "not-a-uuid"}) {
+            String body = mvc.perform(get("/api/review-queue/next").param("resume", ignored)
+                    .header("X-Anon-Token", rater)).andReturn().getResponse().getContentAsString();
+            assertThat((String) JsonPath.read(body, "$.versionId")).isEqualTo(b.versionId().toString());
+        }
+        String own = mvc.perform(get("/api/review-queue/next").param("resume", a.versionId().toString())
+                .header("X-Anon-Token", ownerA)).andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(own, "$.versionId")).isEqualTo(b.versionId().toString());
+    }
+
     private int pause(String token, String url, String json) throws Exception {
         return mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON)
                 .content(json)).andReturn().getResponse().getStatus();

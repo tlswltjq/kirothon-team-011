@@ -27,8 +27,9 @@ public class ReviewController {
 
     @GetMapping("/api/review-queue/next")
     public ResponseEntity<ReviewTargetView> next(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
-                                                 @RequestParam(value = "skip", required = false) String skip) {
-        return service.next(user.getId(), parse(skip))
+                                                 @RequestParam(value = "skip", required = false) String skip,
+                                                 @RequestParam(value = "resume", required = false) String resume) {
+        return service.next(user.getId(), parse(skip), parse(resume))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -62,7 +63,7 @@ public class ReviewController {
         return ResponseEntity.status(201).build();
     }
 
-    /** 형식이 틀린 skip은 없는 것으로 본다. */
+    /** 형식이 틀린 skip·resume은 없는 것으로 본다. */
     private static UUID parse(String skip) {
         if (skip == null || skip.isBlank()) {
             return null;
