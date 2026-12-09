@@ -43,13 +43,14 @@ public class DemoSeeder {
     }
 
     /** 샘플 사용자: 닉네임, 이력서 PDF(없으면 평가만 함), 지원 직무, 가릴 이름. */
-    private record Person(String nickname, String pdf, String role, String name) {
+    private record Person(String nickname, String pdf, String role, String name, String focus) {
     }
 
     private static final List<Person> PEOPLE = List.of(
-            new Person("샘플 박서준", "frontend-park.pdf", "프론트엔드 개발자", "박서준"),
-            new Person("샘플 이지우", "data-lee.pdf", "데이터 분석가", "이지우"),
-            new Person("샘플 최민준", null, null, null));
+            new Person("샘플 박서준", "frontend-park.pdf", "프론트엔드 개발자", "박서준",
+                    "프로젝트 설명이 구체적인지 봐 주세요"),
+            new Person("샘플 이지우", "data-lee.pdf", "데이터 분석가", "이지우", "분석 성과가 숫자로 잘 드러나는지 궁금해요"),
+            new Person("샘플 최민준", null, null, null, null));
 
     private record SampleReview(int score, String summary, List<PinRequest> pins) {
     }
@@ -107,6 +108,8 @@ public class DemoSeeder {
         UploadResponse up = resumeService.createResume(requesterId, "백엔드 개발자 이력서 (샘플)", "백엔드 개발자",
                 loadOwnerV1());
         resumes.markSample(up.resumeId());
+        resumeService.updateMeta(requesterId, up.resumeId(), "백엔드 개발자 이력서 (샘플)", "백엔드 개발자",
+                "경력 요약이 한눈에 읽히는지 봐 주세요");
         publish(requesterId, up, ownerTermsOrDefault());
 
         UUID versionId = versionId(up.resumeId(), 1);
@@ -132,6 +135,8 @@ public class DemoSeeder {
             UploadResponse up = resumeService.createResume(u.getId(), p.role() + " 이력서 (샘플)", p.role(),
                     load(p.pdf()));
             resumes.markSample(up.resumeId());
+            // 평가자에게 남길 말(요구사항 37)도 샘플에 넣어 평가 화면에서 바로 보이게 한다.
+            resumeService.updateMeta(u.getId(), up.resumeId(), p.role() + " 이력서 (샘플)", p.role(), p.focus());
             publish(u.getId(), up, List.of(p.name()));
         }
         return u.getId();
