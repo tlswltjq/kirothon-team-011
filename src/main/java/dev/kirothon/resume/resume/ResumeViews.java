@@ -10,8 +10,16 @@ public final class ResumeViews {
     private ResumeViews() {
     }
 
+    /** 수동 마스킹 영역(13.1). 좌표는 페이지 크기에 대한 비율(0~1), 왼쪽 위 원점. id는 미리보기를 다시 만들면 바뀐다. */
+    public record ManualMask(long id, int page, double x, double y, double w, double h) {
+    }
+
+    public record ManualMaskRequest(Double page, Double x, Double y, Double w, Double h) {
+    }
+
     public record Preview(int pageCount, Map<String, Integer> counts, List<String> unmatchedTerms,
-                          String nameCandidate, List<String> warnings, String previewHash) {
+                          String nameCandidate, List<String> warnings, String previewHash,
+                          List<ManualMask> manualMasks, boolean noText) {
     }
 
     /** OwnerVersionView + {versionNo, publishedAt}. */

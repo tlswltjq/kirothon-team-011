@@ -58,6 +58,10 @@ public class MaskRegionRow {
         return new MaskRegion(pageNo, type, new Box((float) x, (float) y, (float) w, (float) h));
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public int getPageNo() {
         return pageNo;
     }

@@ -3,10 +3,14 @@ package dev.kirothon.resume.resume;
 import dev.kirothon.resume.pdf.MaskRegionFinder;
 import dev.kirothon.resume.pdf.PageRenderer;
 import dev.kirothon.resume.pdf.PdfIngestor;
+import dev.kirothon.resume.pdf.PdfTypes.ImageBox;
 import dev.kirothon.resume.pdf.PdfTypes.IngestResult;
+import dev.kirothon.resume.pdf.PdfTypes.MaskRegion;
+import dev.kirothon.resume.pdf.PdfTypes.PageSize;
 import dev.kirothon.resume.pdf.PdfTypes.MaskPlan;
 import dev.kirothon.resume.pdf.PdfTypes.PdfRejectedException;
 import dev.kirothon.resume.pdf.PdfTypes.RenderResult;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -22,8 +26,12 @@ import org.springframework.stereotype.Component;
 /** 추출 → 마스킹 영역 계산 → 렌더링을 단일 스레드 ExecutorService에서 제한 시간 안에 실행한다(요구사항 2.9). */
 @Component
 public class PdfProcessor {
-    public record Processed(IngestResult ingest, MaskPlan plan, RenderResult render) {
+    /** textless: 텍스트 레이어가 없어 자동 마스킹을 못 한 PDF(13.5). */
+    public record Processed(IngestResult ingest, MaskPlan plan, RenderResult render, boolean textless) {
     }
+
+    /** 스캔본에서 이 비율 이상 페이지를 덮는 이미지는 페이지 자체로 보고 자동으로 가리지 않는다. */
+    static final double SCAN_IMAGE_COVERAGE = 0.8;
 
     private final PdfIngestor ingestor;
     private final MaskRegionFinder finder;
@@ -49,22 +57,53 @@ public class PdfProcessor {
 
     /** 렌더링까지 한다. */
     public Processed process(byte[] pdf, List<String> terms) {
-        return run(pdf, terms, true);
+        return run(pdf, terms, List.of(), true);
+    }
+
+    /** 자동 영역에 수동 영역(포인트)을 더해 렌더링한다(13.1). plan에는 자동 영역만 들어 있다. */
+    public Processed process(byte[] pdf, List<String> terms, List<MaskRegion> manual) {
+        return run(pdf, terms, manual, true);
     }
 
     /** 렌더링 없이 추출과 영역 계산만 한다(게시 검증용). */
     public Processed analyze(byte[] pdf, List<String> terms) {
-        return run(pdf, terms, false);
+        return run(pdf, terms, List.of(), false);
     }
 
-    private Processed run(byte[] pdf, List<String> terms, boolean render) {
+    private static List<ImageBox> maskableImages(IngestResult ingest, boolean textless) {
+        if (!textless) {
+            return ingest.images();
+        }
+        List<ImageBox> out = new ArrayList<>();
+        for (ImageBox img : ingest.images()) {
+            PageSize page = ingest.pages().get(img.page() - 1);
+            double pageArea = (double) page.width() * page.height();
+            double x0 = Math.max(0, img.box().x());
+            double y0 = Math.max(0, img.box().y());
+            double x1 = Math.min(page.width(), img.box().x() + img.box().width());
+            double y1 = Math.min(page.height(), img.box().y() + img.box().height());
+            double visible = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+            if (visible < pageArea * SCAN_IMAGE_COVERAGE) {
+                out.add(img);
+            }
+        }
+        return out;
+    }
+
+    private Processed run(byte[] pdf, List<String> terms, List<MaskRegion> manual, boolean render) {
         Future<Processed> future;
         try {
             future = executor.submit(() -> {
-                IngestResult ingest = ingestor.ingest(pdf);
-                MaskPlan plan = finder.find(ingest.lines(), ingest.images(), terms);
-                RenderResult rendered = render ? renderer.render(pdf, plan.regions()) : null;
-                return new Processed(ingest, plan, rendered);
+                IngestResult ingest = ingestor.ingest(pdf, true);
+                boolean textless = PdfIngestor.isTextless(ingest.lines());
+                MaskPlan plan = finder.find(ingest.lines(), maskableImages(ingest, textless), terms);
+                RenderResult rendered = null;
+                if (render) {
+                    List<MaskRegion> all = new ArrayList<>(plan.regions());
+                    all.addAll(manual);
+                    rendered = renderer.render(pdf, all);
+                }
+                return new Processed(ingest, plan, rendered, textless);
             });
         } catch (RejectedExecutionException e) {
             throw new PdfRejectedException(503, "PDF_BUSY", "PDF 처리 요청이 많습니다. 잠시 후 다시 시도하세요.");

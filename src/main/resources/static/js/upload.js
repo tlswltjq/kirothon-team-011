@@ -20,6 +20,7 @@ const ERRORS = {
   MASKING_INCOMPLETE: '가림이 덜 된 곳이 있어 게시하지 않았어요. 가릴 단어를 한 번 더 저장하면 다시 가려요.',
   DRAFT_SOURCE_EXPIRED: '초안 원본은 24시간 뒤 지우는데 그 시간이 지났어요. 같은 PDF를 다시 올려 주세요.',
   ALREADY_PUBLISHED: '이미 게시한 버전이에요. 고친 이력서는 새 버전으로 올려 주세요.',
+  MANUAL_MASK_REQUIRED: '글자를 읽을 수 없는 PDF라 자동으로 가린 곳이 없어요. 가릴 곳을 직접 박스로 가린 뒤 게시해 주세요.',
   NOT_FOUND: '이력서를 찾지 못했어요. 이 브라우저에서 올린 이력서만 볼 수 있어요.',
 };
 const ROLE_ERROR = '지원 직무에는 이메일·전화번호·링크를 넣을 수 없어요. 평가자에게 그대로 보여요.';
@@ -48,7 +49,7 @@ function show(host, text, kind) {
 
 const state = {
   resumeId: presetResumeId || null, versionNo: null, version: null, urls: [],
-  busy: false, rebuilding: false, seen: false, fileName: '', role: '',
+  busy: false, rebuilding: false, seen: false, fileName: '', role: '', drawing: false,
 };
 
 function base() {
@@ -68,7 +69,8 @@ function imagesOk() {
   const count = state.version && state.version.preview ? state.version.preview.pageCount : 0;
   const wraps = $('pages').querySelectorAll('.page-wrap');
   if (!count || wraps.length !== count) return false;
-  return [...wraps].every((w) => w.querySelector('img') && !w.querySelector('button'));
+  // 불러오기에 실패한 쪽에는 .page-fallback(다시 불러오기 버튼)이 남는다. 수동 박스의 삭제 버튼과 구분한다.
+  return [...wraps].every((w) => w.querySelector('img') && !w.querySelector('.page-fallback'));
 }
 
 function updateGate() {
@@ -117,8 +119,10 @@ function renderPages() {
   const hash = state.version.preview.previewHash;
   const jobs = [];
   for (let p = 1; p <= count; p++) {
-    const wrap = el('div', { cls: 'page-wrap' });
+    const wrap = el('div', { cls: 'page-wrap' + (state.drawing ? ' drawing' : ''), attrs: { 'data-page': p } });
     host.appendChild(el('div', {}, el('div', { text: `${p} / ${count}쪽`, cls: 'page-label' }), wrap));
+    renderManualOverlays(wrap, p);
+    enableDrawing(wrap, p);
     const track = (url) => {
       if (state.version.preview.previewHash !== hash) { URL.revokeObjectURL(url); return; }
       state.urls.push(url);
@@ -130,7 +134,7 @@ function renderPages() {
   Promise.allSettled(jobs).then(updateGate);
 }
 
-const TYPE_LABELS = { EMAIL: '이메일', PHONE: '전화번호', URL: '링크', IMAGE: '사진', TERM: '지정 단어' };
+const TYPE_LABELS = { EMAIL: '이메일', PHONE: '전화번호', URL: '링크', IMAGE: '사진', TERM: '지정 단어', MANUAL: '직접 가림' };
 
 function renderVersion() {
   const v = state.version;
@@ -177,6 +181,7 @@ function renderVersion() {
     }
   }
 
+  renderManualList();
   $('confirm').checked = false;
   $('publish-msg').replaceChildren();
   if (v.status === 'PUBLISHED') lockPublished();
@@ -184,9 +189,148 @@ function renderVersion() {
   renderPages();
 }
 
+// ---------- 수동 박스 마스킹(요구사항 13) ----------
+
+function manualMasks() {
+  return (state.version && state.version.preview && state.version.preview.manualMasks) || [];
+}
+
+// 미리보기를 다시 만드는 요청 공통 처리: 응답의 새 버전으로 화면을 다시 그린다.
+async function rebuildWith(request, msgHost, busyText) {
+  if (state.busy) return false;
+  state.busy = true;
+  state.rebuilding = true;
+  updateGate();
+  show(msgHost, busyText);
+  try {
+    state.version = await request();
+    msgHost.replaceChildren();
+    state.rebuilding = false;
+    state.busy = false;
+    renderVersion();
+    return true;
+  } catch (err) {
+    show(msgHost, message(err), 'error');
+    return false;
+  } finally {
+    state.busy = false;
+    state.rebuilding = false;
+    updateGate();
+  }
+}
+
+function addManualMask(box) {
+  return rebuildWith(() => api(`${base()}/manual-masks`, { method: 'POST', body: box }), $('manual-msg'), '박스를 칠하는 중이에요…');
+}
+
+function deleteManualMask(id) {
+  return rebuildWith(() => api(`${base()}/manual-masks/${encodeURIComponent(id)}`, { method: 'DELETE' }), $('manual-msg'), '박스를 지우는 중이에요…');
+}
+
+function maskName(m, index) {
+  return `${m.page}쪽 박스 ${index + 1}`;
+}
+
+function renderManualList() {
+  const ul = $('manual-list');
+  ul.replaceChildren();
+  const masks = manualMasks();
+  masks.forEach((m, i) => {
+    const rm = el('button', { text: '삭제', attrs: { type: 'button', 'aria-label': `${maskName(m, i)} 삭제` } });
+    rm.addEventListener('click', () => deleteManualMask(m.id));
+    ul.appendChild(el('li', { cls: 'chip' }, el('span', { text: maskName(m, i) }), rm));
+  });
+  $('mm-page').max = String((state.version.preview && state.version.preview.pageCount) || 1);
+}
+
+// 이미 칠해진 박스 위에 점선 테두리와 삭제 버튼을 얹는다(이미지 자체는 서버가 검게 칠해 둔 상태).
+function renderManualOverlays(wrap, page) {
+  manualMasks().forEach((m, i) => {
+    if (m.page !== page) return;
+    const rm = el('button', { text: '×', cls: 'manual-del', attrs: { type: 'button', 'aria-label': `${maskName(m, i)} 삭제`, title: '이 박스 지우기' } });
+    rm.addEventListener('click', (ev) => { ev.stopPropagation(); deleteManualMask(m.id); });
+    const box = el('div', { cls: 'manual-box', attrs: { 'data-mask-id': m.id } }, rm);
+    box.style.setProperty('left', `${m.x * 100}%`);
+    box.style.setProperty('top', `${m.y * 100}%`);
+    box.style.setProperty('width', `${m.w * 100}%`);
+    box.style.setProperty('height', `${m.h * 100}%`);
+    wrap.appendChild(box);
+  });
+}
+
+const MIN_DRAG_PX = 6;
+
+// 박스 그리기가 켜져 있을 때 이미지 위 드래그로 사각형을 만든다. 손을 떼면 서버에 저장한다.
+function enableDrawing(wrap, page) {
+  let start = null;
+  let rubber = null;
+  const pos = (ev) => {
+    const img = wrap.querySelector('img');
+    if (!img) return null;
+    const r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return {
+      x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)),
+      rect: r,
+    };
+  };
+  const cancel = () => {
+    if (rubber) rubber.remove();
+    rubber = null;
+    start = null;
+  };
+  wrap.addEventListener('pointerdown', (ev) => {
+    if (!state.drawing || state.busy || ev.button > 0 || ev.target.closest('button')) return;
+    const p = pos(ev);
+    if (!p) return;
+    ev.preventDefault();
+    start = p;
+    rubber = el('div', { cls: 'manual-rubber' });
+    wrap.appendChild(rubber);
+    wrap.setPointerCapture(ev.pointerId);
+  });
+  wrap.addEventListener('pointermove', (ev) => {
+    if (!start || !rubber) return;
+    const p = pos(ev);
+    if (!p) return;
+    rubber.style.setProperty('left', `${Math.min(start.x, p.x) * 100}%`);
+    rubber.style.setProperty('top', `${Math.min(start.y, p.y) * 100}%`);
+    rubber.style.setProperty('width', `${Math.abs(p.x - start.x) * 100}%`);
+    rubber.style.setProperty('height', `${Math.abs(p.y - start.y) * 100}%`);
+  });
+  wrap.addEventListener('pointerup', (ev) => {
+    if (!start) return;
+    const p = pos(ev);
+    const s = start;
+    cancel();
+    if (!p) return;
+    const w = Math.abs(p.x - s.x);
+    const h = Math.abs(p.y - s.y);
+    if (w * p.rect.width < MIN_DRAG_PX || h * p.rect.height < MIN_DRAG_PX) {
+      show($('manual-msg'), '박스가 너무 작아요. 가릴 곳을 조금 더 크게 드래그해 주세요.', 'warn');
+      return;
+    }
+    addManualMask({ page, x: Math.min(s.x, p.x), y: Math.min(s.y, p.y), w, h });
+  });
+  wrap.addEventListener('pointercancel', cancel);
+}
+
+function setDrawing(on) {
+  state.drawing = on;
+  const btn = $('draw-toggle');
+  btn.setAttribute('aria-pressed', String(on));
+  btn.textContent = on ? '박스 그리기 끄기' : '박스 그리기 켜기';
+  $('draw-hint').classList.toggle('hidden', !on);
+  for (const w of $('pages').querySelectorAll('.page-wrap')) w.classList.toggle('drawing', on);
+}
+
 function lockPublished() {
   $('term-btn').disabled = true;
   $('term').disabled = true;
+  setDrawing(false);
+  $('draw-toggle').disabled = true;
+  $('mm-add').disabled = true;
   updateGate();
 }
 
@@ -383,6 +527,23 @@ $('term-form').addEventListener('submit', (e) => {
   if (list.length >= 50) { show($('term-msg'), '가릴 단어는 최대 50개예요.', 'error'); return; }
   $('term').value = '';
   saveTerms([...list, t]);
+});
+
+$('draw-toggle').addEventListener('click', () => setDrawing(!state.drawing));
+
+$('manual-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!state.version) return;
+  const num = (id) => Number($(id).value);
+  const page = num('mm-page');
+  const [x, y, w, h] = ['mm-x', 'mm-y', 'mm-w', 'mm-h'].map((id) => num(id) / 100);
+  const count = state.version.preview.pageCount;
+  if (!Number.isInteger(page) || page < 1 || page > count) { show($('manual-msg'), `쪽 번호는 1~${count} 사이여야 해요.`, 'error'); return; }
+  if ([x, y, w, h].some((v) => !Number.isFinite(v) || v < 0) || w <= 0 || h <= 0 || x + w > 1.0000001 || y + h > 1.0000001) {
+    show($('manual-msg'), '박스가 쪽 밖으로 나가요. 왼쪽+너비, 위쪽+높이가 100을 넘지 않게 해 주세요.', 'error');
+    return;
+  }
+  addManualMask({ page, x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) });
 });
 
 $('confirm').addEventListener('change', updateGate);

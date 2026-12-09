@@ -26,7 +26,7 @@
       <div id="upload-body">
         <h2 id="upload-heading">PDF 올리기</h2>
         <div id="existing-hint" class="msg hidden"></div>
-        <p class="muted" id="upload-conditions">PDF · 5MB 이하 · 10쪽 이하 · 글자를 드래그해서 복사할 수 있는 파일(스캔본 안 돼요)</p>
+        <p class="muted" id="upload-conditions">PDF · 5MB 이하 · 10쪽 이하 · 글자를 드래그해서 복사할 수 있는 파일(스캔본은 자동으로 못 가려서 직접 박스로 가려야 해요)</p>
         <form id="upload-form" aria-busy="false">
           <div id="meta-fields">
             <label for="targetRole">지원 직무 (평가자에게 보여요)</label>
@@ -46,7 +46,7 @@
 
     <section id="preview-card" class="hidden">
       <div class="card">
-        <h2>자동으로 가린 곳</h2>
+        <h2>가린 곳</h2>
         <div id="summary" class="counts"></div>
         <div id="warnings" role="status"></div>
       </div>
@@ -62,6 +62,25 @@
         <div id="terms" class="chips"></div>
         <div id="unmatched" role="alert"></div>
         <div id="term-msg" role="status" aria-live="polite"></div>
+      </div>
+      <div class="card" id="manual-card">
+        <h2>직접 가리기</h2>
+        <p class="muted">자동으로 안 가려진 곳(주소, 생년월일, 손글씨 서명 등)이 보이면 아래 미리보기 위에서 드래그해 검은 박스로 가려 주세요.</p>
+        <button type="button" id="draw-toggle" class="secondary" aria-pressed="false">박스 그리기 켜기</button>
+        <p id="draw-hint" class="msg hidden" role="status">박스 그리기가 켜졌어요. 아래 미리보기에서 가릴 곳을 드래그하세요.</p>
+        <details id="manual-keyboard">
+          <summary>숫자로 박스 넣기 (키보드용)</summary>
+          <form id="manual-form" class="manual-form" novalidate>
+            <label for="mm-page">쪽</label><input id="mm-page" type="number" min="1" value="1" inputmode="numeric">
+            <label for="mm-x">왼쪽 %</label><input id="mm-x" type="number" min="0" max="100" step="0.1" value="10" inputmode="decimal">
+            <label for="mm-y">위쪽 %</label><input id="mm-y" type="number" min="0" max="100" step="0.1" value="10" inputmode="decimal">
+            <label for="mm-w">너비 %</label><input id="mm-w" type="number" min="0" max="100" step="0.1" value="30" inputmode="decimal">
+            <label for="mm-h">높이 %</label><input id="mm-h" type="number" min="0" max="100" step="0.1" value="5" inputmode="decimal">
+            <button type="submit" id="mm-add" class="secondary">이 위치에 박스 넣기</button>
+          </form>
+        </details>
+        <ul id="manual-list" class="manual-list" aria-label="직접 가린 박스"></ul>
+        <div id="manual-msg" role="status" aria-live="polite"></div>
       </div>
       <div class="card">
         <h2>가려진 모습 미리보기</h2>

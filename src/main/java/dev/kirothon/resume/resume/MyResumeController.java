@@ -1,5 +1,6 @@
 package dev.kirothon.resume.resume;
 
+import dev.kirothon.resume.resume.ResumeViews.ManualMaskRequest;
 import dev.kirothon.resume.resume.ResumeViews.OwnerVersionView;
 import dev.kirothon.resume.resume.ResumeViews.PublishRequest;
 import dev.kirothon.resume.resume.ResumeViews.PublishResponse;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -91,6 +93,21 @@ public class MyResumeController {
                                       @PathVariable UUID resumeId, @PathVariable int no,
                                       @RequestBody TermsRequest request) {
         return service.replaceTerms(user.getId(), resumeId, no, request.terms());
+    }
+
+    /** 수동 박스 마스킹 추가(13.1). 좌표는 페이지에 대한 비율. */
+    @PostMapping("/{resumeId}/versions/{no}/manual-masks")
+    public OwnerVersionView addManualMask(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                          @PathVariable UUID resumeId, @PathVariable int no,
+                                          @RequestBody ManualMaskRequest request) {
+        return service.addManualMask(user.getId(), resumeId, no, request);
+    }
+
+    @DeleteMapping("/{resumeId}/versions/{no}/manual-masks/{maskId}")
+    public OwnerVersionView deleteManualMask(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                             @PathVariable UUID resumeId, @PathVariable int no,
+                                             @PathVariable long maskId) {
+        return service.deleteManualMask(user.getId(), resumeId, no, maskId);
     }
 
     @PostMapping("/{resumeId}/versions/{no}/publish")

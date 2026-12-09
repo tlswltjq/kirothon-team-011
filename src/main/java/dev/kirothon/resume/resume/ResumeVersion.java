@@ -56,6 +56,10 @@ public class ResumeVersion {
     @Column(name = "name_candidate", length = 100)
     private String nameCandidate;
 
+    /** 텍스트 레이어가 없어 자동 마스킹을 못 한 버전(13.5). 이전 행은 null(=false). */
+    @Column(name = "no_text")
+    private Boolean noText;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -87,6 +91,14 @@ public class ResumeVersion {
         this.status = PUBLISHED;
         this.publishedAt = Instant.now();
         this.nameCandidate = null;
+    }
+
+    public void setNoText(boolean noText) {
+        this.noText = noText;
+    }
+
+    public boolean isNoText() {
+        return Boolean.TRUE.equals(noText);
     }
 
     public boolean isPublished() {

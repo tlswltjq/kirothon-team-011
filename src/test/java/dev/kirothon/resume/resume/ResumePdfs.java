@@ -57,4 +57,24 @@ final class ResumePdfs {
             return out.toByteArray();
         }
     }
+
+    /** 스캔본 모양: 텍스트 층 없이 쪽 전체를 덮는 밝은 회색 이미지 한 장. */
+    static byte[] scanned() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(612f, 792f));
+            doc.addPage(page);
+            BufferedImage scan = new BufferedImage(61, 79, BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < 79; y++) {
+                for (int x = 0; x < 61; x++) {
+                    scan.setRGB(x, y, new Color(230, 230, 230).getRGB());
+                }
+            }
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.drawImage(LosslessFactory.createFromImage(doc, scan), 0, 0, 612, 792);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
 }

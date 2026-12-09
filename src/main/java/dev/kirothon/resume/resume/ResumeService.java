@@ -9,6 +9,9 @@ import dev.kirothon.resume.pdf.PdfTypes.MaskRegion;
 import dev.kirothon.resume.pdf.PdfTypes.RegionType;
 import dev.kirothon.resume.resume.PdfProcessor.Processed;
 import dev.kirothon.resume.resume.ResumeViews.DiffLine;
+import dev.kirothon.resume.resume.PageImageRepository.PageDims;
+import dev.kirothon.resume.resume.ResumeViews.ManualMask;
+import dev.kirothon.resume.resume.ResumeViews.ManualMaskRequest;
 import dev.kirothon.resume.resume.ResumeViews.OwnerVersionView;
 import dev.kirothon.resume.resume.ResumeViews.VersionDiff;
 import dev.kirothon.resume.resume.ResumeViews.Preview;
@@ -52,6 +55,10 @@ public class ResumeService {
     static final Duration DRAFT_TTL = Duration.ofHours(24);
     static final String WARNING_TEXT =
             "일부 글자를 읽지 못해 자동 마스킹이 빠질 수 있습니다. 미리보기를 꼼꼼히 확인하세요";
+    static final String NO_TEXT_WARNING =
+            "글자를 읽을 수 없는 PDF(스캔본)라 자동으로 가리지 못했어요. 가릴 곳을 직접 드래그해서 모두 가리세요";
+    static final int MIN_MANUAL_SIDE_PX = 4;
+    static final int MAX_MANUAL_PER_PAGE = 50;
     private static final float EPS = 0.01f;
 
     private final ResumeRepository resumes;
@@ -220,10 +227,93 @@ public class ResumeService {
         if (v.isPublished()) {
             throw alreadyPublished();
         }
+        // 13.4: 단어를 바꿔도 수동 영역은 그대로 둔다.
+        return rebuild(v, clean, manualRegions(v.getId()));
+    }
+
+    // ---------- 수동 박스 마스킹 (13) ----------
+
+    /** 비율 좌표(0~1) 사각형을 수동 마스킹 영역으로 더하고 미리보기를 다시 만든다(13.1, 13.3). */
+    public OwnerVersionView addManualMask(UUID ownerId, UUID resumeId, int no, ManualMaskRequest req) {
+        ResumeVersion v = ownedVersion(ownerId, resumeId, no);
+        if (v.isPublished()) {
+            throw alreadyPublished();
+        }
+        if (req == null) {
+            throw ApiException.validation("body", "요청 본문이 필요합니다.");
+        }
+        Double pageD = req.page();
+        if (pageD == null || pageD.isNaN() || pageD != Math.rint(pageD) || pageD < 1 || pageD > v.getPageCount()) {
+            throw ApiException.validation("page", "페이지 번호는 1~" + v.getPageCount() + " 범위의 정수여야 합니다.");
+        }
+        int page = pageD.intValue();
+        for (var e : Map.of("x", opt(req.x()), "y", opt(req.y()), "w", opt(req.w()), "h", opt(req.h())).entrySet()) {
+            double d = e.getValue();
+            if (Double.isNaN(d) || Double.isInfinite(d) || d < 0 || d > 1) {
+                throw ApiException.validation(e.getKey(), "0 이상 1 이하의 숫자여야 합니다.");
+            }
+        }
+        if (req.x() + req.w() > 1 + 1e-9 || req.y() + req.h() > 1 + 1e-9) {
+            throw ApiException.validation("box", "박스가 페이지 밖으로 나갑니다.");
+        }
+        PageDims dims = images.dimsByVersion(v.getId()).stream().filter(d -> d.pageNo() == page).findFirst()
+                .orElseThrow(ApiException::notFound);
+        // 픽셀 격자에 맞춘다: 왼쪽·위는 내림, 오른쪽·아래는 올림.
+        int x0 = (int) Math.floor(req.x() * dims.widthPx());
+        int y0 = (int) Math.floor(req.y() * dims.heightPx());
+        int x1 = Math.min(dims.widthPx(), (int) Math.ceil((req.x() + req.w()) * dims.widthPx()));
+        int y1 = Math.min(dims.heightPx(), (int) Math.ceil((req.y() + req.h()) * dims.heightPx()));
+        if (x1 - x0 < MIN_MANUAL_SIDE_PX || y1 - y0 < MIN_MANUAL_SIDE_PX) {
+            throw ApiException.validation("box", "박스는 가로·세로 " + MIN_MANUAL_SIDE_PX + "픽셀 이상이어야 합니다.");
+        }
+        List<MaskRegion> manual = new ArrayList<>(manualRegions(v.getId()));
+        if (manual.stream().filter(m -> m.page() == page).count() >= MAX_MANUAL_PER_PAGE) {
+            throw ApiException.validation("box", "수동 박스는 페이지당 " + MAX_MANUAL_PER_PAGE + "개까지 가능합니다.");
+        }
+        double s = PageRenderer.SCALE;
+        manual.add(new MaskRegion(page, RegionType.MANUAL, new Box((float) (x0 / s), (float) (y0 / s),
+                (float) ((x1 - x0) / s), (float) ((y1 - y0) / s))));
+        return rebuild(v, termList(v.getId()), manual);
+    }
+
+    /** 수동 영역 하나를 지우고 남은 영역으로 미리보기를 다시 만든다(13.2). */
+    public OwnerVersionView deleteManualMask(UUID ownerId, UUID resumeId, int no, long maskId) {
+        ResumeVersion v = ownedVersion(ownerId, resumeId, no);
+        if (v.isPublished()) {
+            throw alreadyPublished();
+        }
+        List<MaskRegionRow> rows = manualRows(v.getId());
+        if (rows.stream().noneMatch(r -> r.getId() == maskId)) {
+            throw ApiException.notFound();
+        }
+        return rebuild(v, termList(v.getId()),
+                rows.stream().filter(r -> r.getId() != maskId).map(MaskRegionRow::toRegion).toList());
+    }
+
+    private static double opt(Double d) {
+        return d == null ? Double.NaN : d;
+    }
+
+    private List<MaskRegionRow> manualRows(UUID versionId) {
+        return regions.findByVersionIdOrderByIdAsc(versionId).stream()
+                .filter(r -> r.getType() == RegionType.MANUAL).toList();
+    }
+
+    private List<MaskRegion> manualRegions(UUID versionId) {
+        return manualRows(versionId).stream().map(MaskRegionRow::toRegion).toList();
+    }
+
+    /**
+     * 초안 원본을 주어진 단어·수동 영역으로 다시 처리해 미리보기를 바꾼다. 처리는 트랜잭션 밖에서 하고,
+     * 저장 직전에 행 잠금 아래에서 그사이 초안·단어·수동 영역이 바뀌지 않았는지 확인한다.
+     */
+    private OwnerVersionView rebuild(ResumeVersion v, List<String> newTerms, List<MaskRegion> newManual) {
         DraftSource src = liveDraft(v.getId());
-        Processed p = processor.process(src.getPdf(), clean);
         UUID id = v.getId();
         String seenHash = v.getPreviewHash();
+        List<String> seenTerms = termList(id);
+        List<MaskRegion> seenManual = manualRegions(id);
+        Processed p = processor.process(src.getPdf(), newTerms, newManual);
         return tx.execute(status -> {
             ResumeVersion cur = versions.findByIdForUpdate(id).orElseThrow(ApiException::notFound);
             if (cur.isPublished()) {
@@ -234,15 +324,16 @@ public class ResumeService {
                 drafts.deleteByVersion(id);
                 throw expired();
             }
-            if (!Objects.equals(seenHash, cur.getPreviewHash()) || !Arrays.equals(src.getPdf(), now.getPdf())) {
+            if (!Objects.equals(seenHash, cur.getPreviewHash()) || !Arrays.equals(src.getPdf(), now.getPdf())
+                    || !seenTerms.equals(termList(id)) || !seenManual.equals(manualRegions(id))) {
                 throw outdated();
             }
             terms.deleteByVersion(id);
             regions.deleteByVersion(id);
             images.deleteByVersion(id);
-            saveTerms(id, clean);
+            saveTerms(id, newTerms);
             cur = versions.findById(id).orElseThrow(ApiException::notFound);
-            storePreview(cur, p, null);
+            storePreview(cur, p, null, newManual);
             return view(cur);
         });
     }
@@ -262,6 +353,12 @@ public class ResumeService {
             throw outdated();
         }
         List<String> verifiedTerms = termList(v.getId());
+        List<MaskRegion> verifiedManual = manualRegions(v.getId());
+        // 스캔본은 자동 마스킹이 없으므로 수동 박스를 하나도 그리지 않은 채로는 게시할 수 없다(13.5 보완).
+        if (v.isNoText() && verifiedManual.isEmpty()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MANUAL_MASK_REQUIRED",
+                    "글자를 읽을 수 없는 PDF는 가릴 곳을 직접 박스로 가린 뒤에 게시할 수 있습니다.");
+        }
         verifyMasking(v, src.getPdf());
         UUID id = v.getId();
         return tx.execute(status -> {
@@ -276,7 +373,7 @@ public class ResumeService {
                 throw expired();
             }
             if (!previewHash.equals(cur.getPreviewHash()) || !Arrays.equals(src.getPdf(), now.getPdf())
-                    || !verifiedTerms.equals(termList(id))) {
+                    || !verifiedTerms.equals(termList(id)) || !verifiedManual.equals(manualRegions(id))) {
                 throw outdated();
             }
             cur.publish();
@@ -368,6 +465,11 @@ public class ResumeService {
     }
 
     private void storePreview(ResumeVersion v, Processed p, byte[] pdfOrNull) {
+        storePreview(v, p, pdfOrNull, List.of());
+    }
+
+    private void storePreview(ResumeVersion v, Processed p, byte[] pdfOrNull, List<MaskRegion> manual) {
+        v.setNoText(p.textless());
         String text = p.ingest().lines().stream().map(LineText::text).collect(Collectors.joining("\n"));
         String warnings = p.ingest().warningPages().stream().map(String::valueOf)
                 .collect(Collectors.joining(","));
@@ -375,7 +477,9 @@ public class ResumeService {
                 p.plan().unmatchedTerms(), p.plan().nameCandidate());
         versions.save(v);
         UUID id = v.getId();
-        List<MaskRegionRow> rows = p.plan().regions().stream().map(r -> new MaskRegionRow(id, r)).toList();
+        List<MaskRegionRow> rows = new ArrayList<>();
+        p.plan().regions().forEach(r -> rows.add(new MaskRegionRow(id, r)));
+        manual.forEach(r -> rows.add(new MaskRegionRow(id, r)));
         regions.saveAll(rows);
         List<byte[]> pngs = p.render().pngs();
         List<PageImage> pageImages = new ArrayList<>();
@@ -422,20 +526,42 @@ public class ResumeService {
     private OwnerVersionView view(ResumeVersion v) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (RegionType t : List.of(RegionType.EMAIL, RegionType.PHONE, RegionType.URL, RegionType.TERM,
-                RegionType.IMAGE)) {
+                RegionType.IMAGE, RegionType.MANUAL)) {
             counts.put(t.name(), 0);
         }
+        List<MaskRegionRow> manualRows = new ArrayList<>();
         for (MaskRegionRow r : regions.findByVersionIdOrderByIdAsc(v.getId())) {
             counts.computeIfPresent(r.getType().name(), (k, n) -> n + 1);
+            if (r.getType() == RegionType.MANUAL) {
+                manualRows.add(r);
+            }
+        }
+        List<ManualMask> manualMasks = new ArrayList<>();
+        if (!manualRows.isEmpty()) {
+            Map<Integer, PageDims> dims = images.dimsByVersion(v.getId()).stream()
+                    .collect(Collectors.toMap(PageDims::pageNo, d -> d));
+            for (MaskRegionRow r : manualRows) {
+                PageDims d = dims.get(r.getPageNo());
+                if (d == null) {
+                    continue;
+                }
+                Box b = r.toRegion().box();
+                double s = PageRenderer.SCALE;
+                manualMasks.add(new ManualMask(r.getId(), r.getPageNo(), b.x() * s / d.widthPx(),
+                        b.y() * s / d.heightPx(), b.width() * s / d.widthPx(), b.height() * s / d.heightPx()));
+            }
         }
         List<String> warnings = new ArrayList<>();
+        if (v.isNoText()) {
+            warnings.add(NO_TEXT_WARNING);
+        }
         if (v.getWarnings() != null && !v.getWarnings().isEmpty()) {
             for (String page : v.getWarnings().split(",")) {
                 warnings.add(page + "쪽: " + WARNING_TEXT);
             }
         }
         Preview preview = new Preview(v.getPageCount(), counts, v.getUnmatchedTermList(), v.getNameCandidate(),
-                warnings, v.getPreviewHash());
+                warnings, v.getPreviewHash(), manualMasks, v.isNoText());
         return new OwnerVersionView(v.getStatus(), v.getExtractedText(), termList(v.getId()), preview,
                 v.getVersionNo(), v.getPublishedAt());
     }

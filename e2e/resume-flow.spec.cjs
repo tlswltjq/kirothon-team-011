@@ -308,3 +308,97 @@ test('샘플 데이터: 평가자 필터로 핀을 골라 보고, v1 → v2 변�
   const w = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
   expect(w.s, '변경 비교 가로 넘침').toBeLessThanOrEqual(w.c);
 });
+
+test('수동 박스 마스킹: 드래그로 가리고, 지우고, 숫자로 넣고, 게시한다(요구사항 13)', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+  await start(page, '평가받기');
+  await page.locator('#title').fill('수동 마스킹 이력서');
+  await page.locator('#targetRole').fill('백엔드 개발자');
+  await page.locator('#file').setInputFiles(path.join(DEMO, 'owner-v1.pdf'));
+  await page.locator('#upload-btn').click();
+  await expect(page.locator('#preview-card')).toBeVisible();
+  const img = page.locator('#pages img').first();
+  await imageLoaded(img);
+
+  // 이미지의 한 점(비율)이 검은지 캔버스로 읽는다.
+  const isBlack = (frac) => page.locator('#pages img').first().evaluate((el, f) => {
+    const c = document.createElement('canvas');
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(el, 0, 0);
+    const d = g.getImageData(Math.floor(f.x * c.width), Math.floor(f.y * c.height), 1, 1).data;
+    return d[0] === 0 && d[1] === 0 && d[2] === 0;
+  }, frac);
+  const target = { x: 0.5, y: 0.9 };
+  expect(await isBlack(target)).toBe(false);
+
+  // 그리기를 켜고 드래그한다.
+  await page.locator('#draw-toggle').click();
+  await expect(page.locator('#draw-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await img.scrollIntoViewIfNeeded();
+  const drag = async (from, to) => {
+    const b = await page.locator('#pages img').first().boundingBox();
+    await page.mouse.move(b.x + b.width * from.x, b.y + b.height * from.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * to.x, b.y + b.height * to.y, { steps: 5 });
+    await page.mouse.up();
+  };
+  // 끝까지 내려가면 게시 바의 안내 문구가 사라지며 화면이 조금 움직이므로, 그 뒤에 좌표를 잰다.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('#confirm')).toBeEnabled();
+  await drag({ x: 0.4, y: 0.87 }, { x: 0.6, y: 0.93 });
+  await expect(page.locator('#summary')).toContainText('직접 가림 1');
+  await expect(page.locator('#manual-list li')).toHaveCount(1);
+  await expect(page.locator('.manual-box')).toHaveCount(1);
+  await imageLoaded(page.locator('#pages img').first());
+  expect(await isBlack(target)).toBe(true);
+  await shot(page, '10-manual-mask');
+
+  // 가릴 단어를 바꿔도 박스는 남는다(13.4).
+  await page.locator('#term').fill('김하늘');
+  await page.locator('#term-btn').click();
+  await expect(page.locator('#terms .chip')).toContainText('김하늘');
+  await expect(page.locator('#manual-list li')).toHaveCount(1);
+
+  // 박스 위 × 로 지우면 다시 흰색.
+  await page.locator('.manual-del').click();
+  await expect(page.locator('#manual-list li')).toHaveCount(0);
+  await expect(page.locator('#summary')).toContainText('직접 가림 0');
+  await imageLoaded(page.locator('#pages img').first());
+  expect(await isBlack(target)).toBe(false);
+
+  // 키보드용 숫자 입력으로 넣는다. 쪽 밖으로 나가면 거부.
+  await page.locator('#manual-keyboard summary').click();
+  await page.locator('#mm-x').fill('90');
+  await page.locator('#mm-w').fill('30');
+  await page.locator('#mm-add').click();
+  await expect(page.locator('#manual-msg')).toContainText('쪽 밖으로');
+  await page.locator('#mm-x').fill('40');
+  await page.locator('#mm-y').fill('87');
+  await page.locator('#mm-w').fill('20');
+  await page.locator('#mm-h').fill('6');
+  await page.locator('#mm-add').click();
+  await expect(page.locator('#manual-list li')).toHaveCount(1);
+  await imageLoaded(page.locator('#pages img').first());
+  expect(await isBlack(target)).toBe(true);
+
+  // 게시하고, 게시된 이미지에도 박스가 남아 있는지 본다.
+  await page.locator('#pages-end').scrollIntoViewIfNeeded();
+  await expect(page.locator('#confirm')).toBeEnabled();
+  await page.locator('#confirm').check();
+  await page.locator('#publish-btn').click();
+  await expect(page.locator('#done-card')).toContainText(/v1.{1,2} 게시했어요/);
+  await page.locator('#done-my').click();
+  await expect(page.locator('#detail-title')).toContainText('v1');
+  const pub = page.locator('.my-page img').first();
+  await imageLoaded(pub);
+  const black = await pub.evaluate((el, f) => {
+    const c = document.createElement('canvas');
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(el, 0, 0);
+    const d = g.getImageData(Math.floor(f.x * c.width), Math.floor(f.y * c.height), 1, 1).data;
+    return d[0] + d[1] + d[2];
+  }, target);
+  expect(black).toBe(0);
+});

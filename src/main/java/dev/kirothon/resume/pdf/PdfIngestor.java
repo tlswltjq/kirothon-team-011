@@ -35,7 +35,20 @@ public class PdfIngestor {
     static final double MAX_TOTAL_PAGE_PIXELS = 25_000_000d;
     private static final byte[] MAGIC = {'%', 'P', 'D', 'F', '-'};
 
+    /** 텍스트가 100자 미만이면 422 NO_TEXT_LAYER로 거부한다(2.7). */
     public IngestResult ingest(byte[] pdf) {
+        return ingest(pdf, false);
+    }
+
+    /** 공백을 뺀 글자 수. 100자 미만이면 스캔본으로 본다. */
+    public static boolean isTextless(List<LineText> lines) {
+        long nonSpace = lines.stream().flatMap(l -> l.text().chars().boxed())
+                .filter(c -> !Character.isWhitespace(c)).count();
+        return nonSpace < MIN_TEXT_CHARS;
+    }
+
+    /** allowNoText가 true면 텍스트 레이어가 없어도 통과시킨다(13.5: 수동 마스킹으로 가린다). */
+    public IngestResult ingest(byte[] pdf, boolean allowNoText) {
         if (pdf == null || pdf.length < MAGIC.length) {
             throw notPdf();
         }
@@ -80,9 +93,7 @@ public class PdfIngestor {
             collector.getText(doc);
             List<LineText> lines = collector.lines;
 
-            long nonSpace = lines.stream().flatMap(l -> l.text().chars().boxed())
-                    .filter(c -> !Character.isWhitespace(c)).count();
-            if (nonSpace < MIN_TEXT_CHARS) {
+            if (!allowNoText && isTextless(lines)) {
                 throw new PdfRejectedException(422, "NO_TEXT_LAYER",
                         "텍스트를 읽을 수 없습니다. 스캔본은 자동 마스킹을 할 수 없어 지원하지 않습니다. "
                                 + "텍스트가 선택되는 PDF로 다시 저장해서 올려 주세요.");

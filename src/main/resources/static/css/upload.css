@@ -114,3 +114,25 @@ h2.sub { margin-top: 16px; font-size: 16px; }
   .publish-bar p { margin: 4px 0; }
   .publish-bar .tiny { display: block; }
 }
+
+/* 수동 박스 마스킹(요구사항 13) */
+#draw-toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.page-wrap.drawing { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; outline: 3px dashed var(--purple-glow); outline-offset: 3px; }
+.page-wrap.drawing img { pointer-events: none; -webkit-user-drag: none; }
+.manual-box { position: absolute; box-sizing: border-box; border: 2px dashed var(--purple-glow); pointer-events: none; }
+.manual-del { pointer-events: auto; position: absolute; right: -14px; top: -14px; width: 28px; min-width: 28px; min-height: 28px; height: 28px; padding: 0; border-radius: 50%; line-height: 1; font-size: 18px;
+  background: var(--white); color: var(--err); border: 2px solid var(--err); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.manual-del::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.manual-del:hover { background: var(--err); color: var(--white); border-color: var(--err); }
+.manual-rubber { position: absolute; box-sizing: border-box; background: rgba(11, 11, 18, .75); border: 2px solid var(--purple-glow); pointer-events: none; }
+.manual-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.manual-list:empty { display: none; }
+.manual-list .chip { background: var(--ink); color: var(--white); border-color: var(--ink); border-radius: 2px; }
+.manual-list .chip button { color: var(--purple-glow); }
+#manual-keyboard { margin-top: 10px; }
+#manual-keyboard summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--purple-dark); }
+.manual-form { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; max-width: 360px; }
+.manual-form label { margin: 0; font-weight: 400; }
+.manual-form input { width: 100%; min-height: 44px; font: inherit; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.manual-form button { grid-column: 1 / -1; }
+#draw-hint { margin-bottom: 0; }

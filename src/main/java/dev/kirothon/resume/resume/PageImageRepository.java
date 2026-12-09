@@ -13,6 +13,14 @@ public interface PageImageRepository extends JpaRepository<PageImage, PageImage.
 
     List<PageImage> findByVersionIdOrderByPageNoAsc(UUID versionId);
 
+    /** PNG를 읽지 않고 쪽별 픽셀 크기만 가져온다. */
+    record PageDims(int pageNo, int widthPx, int heightPx) {
+    }
+
+    @Query("select new dev.kirothon.resume.resume.PageImageRepository$PageDims(p.pageNo, p.widthPx, p.heightPx) "
+            + "from PageImage p where p.versionId = :versionId order by p.pageNo asc")
+    List<PageDims> dimsByVersion(@Param("versionId") UUID versionId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from PageImage p where p.versionId = :versionId")
     void deleteByVersion(@Param("versionId") UUID versionId);
