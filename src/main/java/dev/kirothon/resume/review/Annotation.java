@@ -45,6 +45,18 @@ public class Annotation {
     @Column(name = "resolved_at")
     private java.time.Instant resolvedAt;
 
+    /** 평가자가 고른 핀 분류(요구사항 38): CONTENT, WORDING, FORMAT, TYPO. 고르지 않았으면 null. */
+    @Column(length = 10)
+    private String category;
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
     protected Annotation() {
     }
 

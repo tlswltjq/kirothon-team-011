@@ -15,7 +15,10 @@ public final class ReviewViews {
     }
 
     /** 숫자는 Double로 받아 정수 여부·NaN·범위를 서비스에서 직접 검사한다. */
-    public record PinRequest(Double page, Double x, Double y, String comment) {
+    public record PinRequest(Double page, Double x, Double y, String comment, String category) {
+        public PinRequest(Double page, Double x, Double y, String comment) {
+            this(page, x, y, comment, null);
+        }
     }
 
     public record ReviewRequest(Double totalScore, String summary, List<PinRequest> pins) {
@@ -35,7 +38,8 @@ public final class ReviewViews {
     public record ResolveRequest(Boolean resolved) {
     }
 
-    public record PinView(int seq, int page, double x, double y, String comment, boolean resolved) {
+    public record PinView(int seq, int page, double x, double y, String comment, boolean resolved,
+                          String category) {
     }
 
     /** 주인용: 평가자 id·닉네임·토큰 없이 라벨(제출 순서)만. */

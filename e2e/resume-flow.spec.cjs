@@ -117,6 +117,8 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await expect(rater.locator('.page-wrap .pin')).toHaveCount(2);
 
   await comments.nth(0).fill('A 수정한 코멘트: 경력 요약을 줄여 보세요');
+  // 핀 분류(요구사항 38): 고른 분류는 임시 저장에 남고 주인 화면에 보인다.
+  await rater.locator('#pin-cat-0').selectOption('WORDING');
   await rater.locator('#pin-list .pin-item').nth(1).getByRole('button', { name: '삭제' }).click();
   await expect(rater.locator('.page-wrap .pin')).toHaveCount(1);
   await clickAt(img, PIN_C);
@@ -136,6 +138,8 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await expect(rater.locator('#done-area .banner')).toContainText('쓰던 평가를 불러왔어요');
   await expect(rater.locator('.page-wrap .pin')).toHaveCount(2);
   await expect(comments.nth(0)).toHaveValue('A 수정한 코멘트: 경력 요약을 줄여 보세요');
+  await expect(rater.locator('#pin-cat-0')).toHaveValue('WORDING');
+  await expect(rater.locator('#pin-cat-1')).toHaveValue('');
   await expect(comments.nth(1)).toHaveValue('C 다시 추가한 코멘트: 성과에 수치를 넣어 주세요');
   await expect(rater.locator('#summary')).toHaveValue(SUMMARY);
   await expect(rater.locator('input[name=score][value="4"]')).toBeChecked();
@@ -160,6 +164,8 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await expect(pins.nth(0)).toHaveText('1-1');
   await expect(pins.nth(1)).toHaveText('1-2');
   await expect(owner.locator('#pin-list')).toContainText('A 수정한 코멘트');
+  await expect(owner.locator('#pin-list')).toContainText('핀 1 · 표현');
+  await expect(owner.locator('#stats-categories')).toHaveText('분류별 핀: 표현 1개');
   await expect(owner.locator('#pin-list')).toContainText('C 다시 추가한 코멘트');
   await expect(owner.locator('#pin-list')).not.toContainText('곧 지울');
   await expect(owner.locator('#review-list')).toContainText(SUMMARY);

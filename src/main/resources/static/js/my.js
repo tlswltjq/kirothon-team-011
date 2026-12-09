@@ -538,7 +538,7 @@ function renderPinList(reviews) {
     chip.style.backgroundColor = colorOf(r.reviewerLabel);
     const btn = el('button', { cls: 'my-pinitem', attrs: { type: 'button', 'data-key': key } },
       chip,
-      el('span', { text: `평가자 ${r.reviewerLabel} · ${p.page}쪽 · 핀 ${p.seq}`, cls: 'my-pinmeta' }),
+      el('span', { text: `평가자 ${r.reviewerLabel} · ${p.page}쪽 · 핀 ${p.seq}${CATEGORY_LABELS[p.category] ? ` · ${CATEGORY_LABELS[p.category]}` : ''}`, cls: 'my-pinmeta' }),
       el('span', { text: p.comment }));
     btn.addEventListener('click', () => activatePin(key));
     // 반영 표시(요구사항 18): 그 핀을 남긴 평가자에게는 반영된 개수만 전해진다(요구사항 20).
@@ -552,6 +552,9 @@ function renderPinList(reviews) {
 }
 
 // 평가 한눈에 보기(요구사항 25): 숨기지 않은 평가의 점수 분포와 쪽별 핀 수.
+// 핀 분류(요구사항 38)의 표시 이름.
+const CATEGORY_LABELS = { CONTENT: '내용', WORDING: '표현', FORMAT: '형식', TYPO: '오탈자' };
+
 function renderStats() {
   const node = $('review-stats');
   const shown = state.reviews.filter((r) => !r.hidden);
@@ -565,6 +568,12 @@ function renderStats() {
   if (perPage.size > 0) {
     const pages = [...perPage.entries()].sort((a, b) => a[0] - b[0]).map(([page, n]) => `${page}쪽 ${n}개`);
     node.appendChild(el('div', { text: `쪽별 핀: ${pages.join(' · ')}`, attrs: { id: 'stats-pages' } }));
+  }
+  const perCat = new Map();
+  for (const r of shown) for (const p of r.pins) if (CATEGORY_LABELS[p.category]) perCat.set(p.category, (perCat.get(p.category) || 0) + 1);
+  if (perCat.size > 0) {
+    const cats = Object.keys(CATEGORY_LABELS).filter((c) => perCat.has(c)).map((c) => `${CATEGORY_LABELS[c]} ${perCat.get(c)}개`);
+    node.appendChild(el('div', { text: `분류별 핀: ${cats.join(' · ')}`, attrs: { id: 'stats-categories' } }));
   }
 }
 
@@ -710,7 +719,7 @@ function buildMarkdown() {
     lines.push(...String(r.summary).split('\n').map((l) => `> ${l}`), '');
     const pins = [...r.pins].sort((a, b) => a.seq - b.seq);
     for (const p of pins) {
-      lines.push(`- [${p.resolved ? 'x' : ' '}] **${r.reviewerLabel}-${p.seq}** (${p.page}쪽, 가로 ${Math.round(p.x * 100)}% · 세로 ${Math.round(p.y * 100)}%) ${oneLine(p.comment)}`);
+      lines.push(`- [${p.resolved ? 'x' : ' '}] **${r.reviewerLabel}-${p.seq}** (${p.page}쪽, 가로 ${Math.round(p.x * 100)}% · 세로 ${Math.round(p.y * 100)}%)${CATEGORY_LABELS[p.category] ? ` [${CATEGORY_LABELS[p.category]}]` : ''} ${oneLine(p.comment)}`);
     }
     if (pins.length) lines.push('');
   }

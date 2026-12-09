@@ -4,6 +4,9 @@ import { renderNav } from './nav.js';
 const $ = (id) => document.getElementById(id);
 const MAX_PINS = 50;
 const MIN_SUMMARY = 20;
+// 핀 분류(요구사항 38). 값은 서버와 같고, 고르지 않아도 된다.
+const PIN_CATEGORIES = [['', '분류 없음'], ['CONTENT', '내용'], ['WORDING', '표현'], ['FORMAT', '형식'], ['TYPO', '오탈자']];
+const validCategory = (c) => (PIN_CATEGORIES.some(([v]) => v && v === c) ? c : '');
 const SUBMIT_LABEL = '평가 보내고 다음 이력서 보기';
 const CONNECT_FAIL = '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 
@@ -115,7 +118,7 @@ function saveDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       versionId: state.target.versionId,
-      pins: state.pins.map((p) => ({ page: p.page, x: p.x, y: p.y, comment: p.comment })),
+      pins: state.pins.map((p) => ({ page: p.page, x: p.x, y: p.y, comment: p.comment, category: p.category || '' })),
       summary,
       score: checked ? Number(checked.value) : null,
     }));
@@ -137,7 +140,7 @@ function applyDraft(draft, target) {
     const x = Number(p.x);
     const y = Number(p.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    pins.push({ page: p.page, x: clamp01(x), y: clamp01(y), comment: typeof p.comment === 'string' ? p.comment.slice(0, 500) : '' });
+    pins.push({ page: p.page, x: clamp01(x), y: clamp01(y), comment: typeof p.comment === 'string' ? p.comment.slice(0, 500) : '', category: validCategory(p.category) });
   }
   state.pins = pins;
   $('summary').value = typeof draft.summary === 'string' ? draft.summary.slice(0, 1000) : '';
@@ -278,7 +281,7 @@ function addPin(page, x, y) {
     return;
   }
   $('pin-error').replaceChildren();
-  state.pins.push({ page, x: clamp01(x), y: clamp01(y), comment: '' });
+  state.pins.push({ page, x: clamp01(x), y: clamp01(y), comment: '', category: '' });
   state.selected = state.pins.length - 1;
   renderPins();
   const pin = state.pins[state.selected];
@@ -401,11 +404,17 @@ function renderPins() {
       count.textContent = `${ta.value.length} / 500`;
     });
     ta.addEventListener('focus', () => select(idx));
+    const catId = `pin-cat-${idx}`;
+    const cat = el('select', { attrs: { id: catId } },
+      ...PIN_CATEGORIES.map(([value, text]) => el('option', { text, attrs: { value } })));
+    cat.value = pin.category || '';
+    cat.addEventListener('change', () => { pin.category = cat.value; });
+    const catField = el('label', { cls: 'pos-field', attrs: { for: catId } }, el('span', { text: '분류' }), cat);
     list.appendChild(el('div', { cls: 'pin-item' + (idx === state.selected ? ' active' : ''), attrs: { 'data-idx': String(idx) } },
       el('div', { cls: 'head' },
         el('span', {}, el('span', { text: String(idx + 1), cls: 'pin', attrs: { 'aria-hidden': 'true' } }), el('span', { text: `${pin.page}쪽` })),
         del),
-      el('div', { cls: 'pos-row' }, posField('x', '가로'), posField('y', '세로')),
+      el('div', { cls: 'pos-row' }, posField('x', '가로'), posField('y', '세로'), catField),
       posError('x'), posError('y'),
       ta, count, el('div', { cls: 'field-error pin-err', attrs: { id: `pin-err-${idx}` } })));
   });
@@ -477,7 +486,7 @@ $('review-form').addEventListener('submit', async (e) => {
       body: {
         totalScore: Number(checked.value),
         summary,
-        pins: state.pins.map((p) => ({ page: p.page, x: p.x, y: p.y, comment: p.comment.trim() })),
+        pins: state.pins.map((p) => ({ page: p.page, x: p.x, y: p.y, comment: p.comment.trim(), category: p.category || null })),
       },
     });
     sessionStorage.setItem('reviewedCount', String(reviewedCount() + 1));

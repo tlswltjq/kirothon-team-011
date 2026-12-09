@@ -216,8 +216,10 @@ public class ReviewService {
                 List<Annotation> rows = new ArrayList<>();
                 for (int i = 0; i < pins.size(); i++) {
                     PinRequest p = pins.get(i);
-                    rows.add(new Annotation(review.getId(), i + 1, p.page().intValue(), p.x(), p.y(),
-                            p.comment().strip()));
+                    Annotation row = new Annotation(review.getId(), i + 1, p.page().intValue(), p.x(), p.y(),
+                            p.comment().strip());
+                    row.setCategory(p.category() == null || p.category().isBlank() ? null : p.category().strip());
+                    rows.add(row);
                 }
                 annotations.saveAll(rows);
                 annotations.flush();
@@ -227,6 +229,9 @@ public class ReviewService {
             throw duplicate();
         }
     }
+
+    /** 핀 분류(요구사항 38): 내용, 표현, 형식, 오탈자. */
+    static final java.util.Set<String> PIN_CATEGORIES = java.util.Set.of("CONTENT", "WORDING", "FORMAT", "TYPO");
 
     static final String CONTACT_MESSAGE = "평가에는 이메일·전화번호·링크를 적을 수 없어요. 평가는 익명으로 주고받아요.";
 
@@ -252,6 +257,9 @@ public class ReviewService {
                 errors.put(at + ".comment", "코멘트는 앞뒤 공백을 뺀 1~500자여야 합니다.");
             } else if (dev.kirothon.resume.pdf.MaskRegionFinder.containsDirectContact(c)) {
                 errors.put(at + ".comment", CONTACT_MESSAGE);
+            }
+            if (p.category() != null && !p.category().isBlank() && !PIN_CATEGORIES.contains(p.category().strip())) {
+                errors.put(at + ".category", "분류는 CONTENT, WORDING, FORMAT, TYPO 중 하나여야 합니다.");
             }
         }
     }
@@ -331,7 +339,7 @@ public class ReviewService {
                 .findByReviewIdInOrderByReviewIdAscSeqAsc(ordered.stream().map(Review::getId).toList()).stream()
                 .collect(Collectors.groupingBy(Annotation::getReviewId, LinkedHashMap::new,
                         Collectors.mapping(a -> new PinView(a.getSeq(), a.getPageNo(), a.getX(), a.getY(),
-                                a.getComment(), a.isResolved()), Collectors.toList())));
+                                a.getComment(), a.isResolved(), a.getCategory()), Collectors.toList())));
         List<OwnerReviewView> out = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
             Review rv = ordered.get(i);

@@ -1138,6 +1138,29 @@ class ReviewApiTest {
                 .getResponse().getContentAsString(), "$.reviewFocus")).isNull();
     }
 
+    @Test
+    void req38_pinCategoryIsOptionalValidatedAndShownToTheOwner() throws Exception {
+        String owner = token();
+        String rater = token();
+        Pub p = publishedResume(owner, "category");
+        String ok = "경력은 좋은데 성과 수치가 없어 아쉽습니다.";
+        MvcResult bad = submit(rater, p.versionId(), body(3, ok,
+                "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"수치를 넣으세요\",\"category\":\"RUDE\"}]"));
+        assertThat(bad.getResponse().getStatus()).isEqualTo(400);
+        assertThat((String) JsonPath.read(bad.getResponse().getContentAsString(), "$.fields['pins[0].category']"))
+                .contains("CONTENT");
+        assertThat(submit(rater, p.versionId(), body(3, ok,
+                "[{\"page\":1,\"x\":0.5,\"y\":0.5,\"comment\":\"수치를 넣으세요\",\"category\":\"CONTENT\"},"
+                        + "{\"page\":1,\"x\":0.2,\"y\":0.2,\"comment\":\"오타예요\",\"category\":\" TYPO \"},"
+                        + "{\"page\":1,\"x\":0.3,\"y\":0.3,\"comment\":\"분류 없는 핀\"},"
+                        + "{\"page\":1,\"x\":0.4,\"y\":0.4,\"comment\":\"빈 분류\",\"category\":\"\"}]"))
+                .getResponse().getStatus()).isEqualTo(201);
+        String list = mvc.perform(get("/api/my/resumes/" + p.resumeId() + "/versions/" + p.versionNo() + "/reviews")
+                .header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((List<String>) JsonPath.read(list, "$[0].pins[*].category"))
+                .containsExactly("CONTENT", "TYPO", null, null);
+    }
+
     private int pause(String token, String url, String json) throws Exception {
         return mvc.perform(put(url).header("X-Anon-Token", token).contentType(MediaType.APPLICATION_JSON)
                 .content(json)).andReturn().getResponse().getStatus();
