@@ -222,6 +222,12 @@ test('주인 v1 게시 -> 평가자 핀·총평·총점 -> 핀 오버레이 -> v
   await rater.reload();
   await expect(rater.locator('#given-list')).toContainText('핀 2개 중 1개 반영');
   await expect(rater.locator('#given-total')).toHaveText('평가 1개, 핀 2개를 남겼고 그중 1개가 반영됐어요.');
+  // 도움이 됐어요: 주인이 표시하면 평가자 화면에 전해진다(요구사항 27).
+  await owner.locator('button[data-thanks="1"]').click();
+  await expect(owner.locator('button[data-thanks="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await rater.reload();
+  await expect(rater.locator('#given-list .given-thanks')).toHaveText('이력서 주인이 도움이 됐다고 했어요.');
+  await expect(rater.locator('#given-total')).toContainText('도움이 됐다는 표시를 1번 받았어요.');
   await rater.setViewportSize({ width: 375, height: 800 });
   await noOverflow(rater, '내가 남긴 평가');
 });

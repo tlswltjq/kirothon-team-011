@@ -299,7 +299,7 @@ public class ReviewService {
         for (int i = 0; i < ordered.size(); i++) {
             Review rv = ordered.get(i);
             out.add(new OwnerReviewView(i + 1, rv.getTotalScore(), rv.getSummary(), rv.getCreatedAt(),
-                    rv.isSample(), rv.isHidden(), pinsByReview.getOrDefault(rv.getId(), List.of())));
+                    rv.isSample(), rv.isHidden(), rv.isThanked(), pinsByReview.getOrDefault(rv.getId(), List.of())));
         }
         Collections.reverse(out);
         return out;
@@ -359,7 +359,8 @@ public class ReviewService {
         }
         return mine.stream().map(rv -> {
             int[] c = counts.getOrDefault(rv.getId(), new int[2]);
-            return new ReviewViews.GivenReview(rv.getCreatedAt(), rv.getTotalScore(), rv.getSummary(), c[0], c[1]);
+            return new ReviewViews.GivenReview(rv.getCreatedAt(), rv.getTotalScore(), rv.getSummary(), c[0], c[1],
+                    rv.isThanked() && !rv.isHidden());
         }).toList();
     }
 
@@ -370,5 +371,22 @@ public class ReviewService {
             n += ((Number) row[2]).intValue();
         }
         return n;
+    }
+
+    /**
+     * 주인이 평가에 '도움이 됐어요'를 표시하거나 푼다(요구사항 27). 평가자에게 돌아가는 감사 표시다.
+     * 숨긴 평가의 표시는 평가자에게 전하지 않는다.
+     */
+    public void thankReview(UUID ownerId, UUID resumeId, int no, int reviewerLabel, Boolean thanked) {
+        Resume r = resumes.findByIdAndOwnerId(resumeId, ownerId).orElseThrow(ApiException::notFound);
+        ResumeVersion v = versions.findByResumeIdAndVersionNo(r.getId(), no).orElseThrow(ApiException::notFound);
+        if (thanked == null) {
+            throw validation(Map.of("thanked", "thanked는 true 또는 false여야 합니다."));
+        }
+        List<Review> ordered = reviews.findByVersionIdOrderByCreatedAtAscIdAsc(v.getId());
+        if (reviewerLabel < 1 || reviewerLabel > ordered.size()) {
+            throw ApiException.notFound();
+        }
+        reviews.markThanked(ordered.get(reviewerLabel - 1).getId(), thanked ? java.time.Instant.now() : null);
     }
 }

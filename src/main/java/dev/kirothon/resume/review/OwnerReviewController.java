@@ -58,4 +58,13 @@ public class OwnerReviewController {
     public NewReviewCount newReviewCount(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user) {
         return new NewReviewCount(service.newReviewCount(user.getId()));
     }
+
+    /** '도움이 됐어요' 표시. 주인 전용, 남의 이력서는 404. */
+    @PutMapping("/api/my/resumes/{resumeId}/versions/{no}/reviews/{label}/thanks")
+    public ResponseEntity<Void> thank(@RequestAttribute(AnonTokenFilter.USER_ATTRIBUTE) AnonUser user,
+                                      @PathVariable UUID resumeId, @PathVariable int no, @PathVariable int label,
+                                      @RequestBody ReviewViews.ThanksRequest request) {
+        service.thankReview(user.getId(), resumeId, no, label, request == null ? null : request.thanked());
+        return ResponseEntity.noContent().build();
+    }
 }

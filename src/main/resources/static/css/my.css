@@ -128,3 +128,6 @@ main:has(#trend-card:not([hidden]) #trend-single:not([hidden])) #versions-sectio
 /* 평가 한눈에 보기(요구사항 25) */
 .my-stats { margin: 0 0 12px; padding: 10px 12px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
 .my-resolvehint { margin: 0 0 8px; font-size: 15px; }
+.my-thanksbtn { margin-right: 6px; }
+.my-thanksbtn[aria-pressed="true"] { background: var(--purple-soft); border-color: var(--purple); font-weight: 700; }
+.given-thanks { margin-top: 6px; font-weight: 700; color: var(--purple-dark); }

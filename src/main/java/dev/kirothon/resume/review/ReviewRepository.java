@@ -71,6 +71,11 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     @Query("update Review rv set rv.hiddenAt = :at where rv.id = :id")
     int markHidden(@Param("id") UUID id, @Param("at") java.time.Instant at);
 
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Review rv set rv.thankedAt = :at where rv.id = :id")
+    int markThanked(@Param("id") UUID id, @Param("at") java.time.Instant at);
+
     /** 평균 총점(소수 둘째 자리 HALF_UP). 평가 0개면 null. */
     default BigDecimal averageScore(UUID versionId) {
         long n = countByVersion(versionId);

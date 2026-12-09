@@ -575,7 +575,7 @@ class ReviewApiTest {
         assertThat((Object) JsonPath.read(body, "$[1].sample")).isEqualTo(false);
         assertThat((Object) JsonPath.read(body, "$[1].createdAt")).isNotNull();
         assertThat(JsonPath.<java.util.Map<String, Object>>read(body, "$[0]").keySet())
-                .containsExactlyInAnyOrder("reviewerLabel", "totalScore", "summary", "createdAt", "sample", "hidden", "pins");
+                .containsExactlyInAnyOrder("reviewerLabel", "totalScore", "summary", "createdAt", "sample", "hidden", "thanked", "pins");
         List<String> forbidden = new ArrayList<>(jdbc.queryForList("select nickname from anon_user", String.class));
         forbidden.addAll(jdbc.queryForList("select cast(id as varchar) from anon_user", String.class));
         forbidden.addAll(jdbc.queryForList("select token_hash from anon_user", String.class));
@@ -805,7 +805,7 @@ class ReviewApiTest {
         assertThat((Integer) JsonPath.read(mine, "$[0].resolvedCount")).isEqualTo(1);
         Map<String, Object> first = JsonPath.read(mine, "$[0]");
         assertThat(first.keySet()).containsExactlyInAnyOrder("createdAt", "totalScore", "summary", "pinCount",
-                "resolvedCount");
+                "resolvedCount", "thanked");
         assertThat(mine).doesNotContain(p.resumeId()).doesNotContain(p.versionId().toString());
         // 주인은 남긴 평가가 없다. 토큰 없이는 401.
         assertThat(mvc.perform(get("/api/my/reviews").header("X-Anon-Token", owner)).andReturn().getResponse()
@@ -920,6 +920,45 @@ class ReviewApiTest {
         String own = mvc.perform(get("/api/review-queue/next").param("resume", a.versionId().toString())
                 .header("X-Anon-Token", ownerA)).andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(own, "$.versionId")).isEqualTo(b.versionId().toString());
+    }
+
+    // ---------- 27: 도움이 됐어요 ----------
+
+    @Test
+    void req27_ownerThanksAReviewAndOnlyItsReviewerLearnsIt() throws Exception {
+        String owner = token();
+        String kind = token();
+        String other = token();
+        Pub p = publishedResume(owner, "thanks");
+        review(kind, p, 4);
+        review(other, p, 3);
+        String url = "/api/my/resumes/" + p.resumeId() + "/versions/1/reviews/";
+        String yes = "{\"thanked\":true}";
+        assertThat(pause(other, url + "1/thanks", yes)).isEqualTo(404);
+        assertThat(pause(owner, url + "9/thanks", yes)).isEqualTo(404);
+        assertThat(pause(owner, url + "1/thanks", "{}")).isEqualTo(400);
+        assertThat(given(kind, "$[0].thanked")).isFalse();
+
+        assertThat(pause(owner, url + "1/thanks", yes)).isEqualTo(204);
+        assertThat(given(kind, "$[0].thanked")).isTrue();
+        assertThat(given(other, "$[0].thanked")).isFalse();
+        String list = mvc.perform(get("/api/my/resumes/" + p.resumeId() + "/versions/1/reviews")
+                .header("X-Anon-Token", owner)).andReturn().getResponse().getContentAsString();
+        assertThat((Boolean) JsonPath.read(list, "$[1].thanked")).isTrue();
+        assertThat((Boolean) JsonPath.read(list, "$[0].thanked")).isFalse();
+
+        // 숨긴 평가의 표시는 평가자에게 전하지 않는다. 표시를 풀 수도 있다.
+        assertThat(pause(owner, url + "1/hidden", "{\"hidden\":true}")).isEqualTo(204);
+        assertThat(given(kind, "$[0].thanked")).isFalse();
+        assertThat(pause(owner, url + "1/hidden", "{\"hidden\":false}")).isEqualTo(204);
+        assertThat(given(kind, "$[0].thanked")).isTrue();
+        assertThat(pause(owner, url + "1/thanks", "{\"thanked\":false}")).isEqualTo(204);
+        assertThat(given(kind, "$[0].thanked")).isFalse();
+    }
+
+    private Boolean given(String token, String path) throws Exception {
+        return JsonPath.read(mvc.perform(get("/api/my/reviews").header("X-Anon-Token", token)).andReturn()
+                .getResponse().getContentAsString(), path);
     }
 
     private int pause(String token, String url, String json) throws Exception {

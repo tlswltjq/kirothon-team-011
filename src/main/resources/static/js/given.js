@@ -19,17 +19,20 @@ function render(list) {
   const pins = list.reduce((n, r) => n + r.pinCount, 0);
   const resolved = list.reduce((n, r) => n + r.resolvedCount, 0);
   const total = $('given-total');
-  total.textContent = `평가 ${list.length}개, 핀 ${pins}개를 남겼고 그중 ${resolved}개가 반영됐어요.`;
+  const thanked = list.filter((r) => r.thanked).length;
+  total.textContent = `평가 ${list.length}개, 핀 ${pins}개를 남겼고 그중 ${resolved}개가 반영됐어요.${thanked ? ` 도움이 됐다는 표시를 ${thanked}번 받았어요.` : ''}`;
   total.classList.remove('hidden');
   for (const r of list) {
     const pinLine = r.pinCount === 0
       ? '핀 없이 총평만 남겼어요.'
       : `핀 ${r.pinCount}개 중 ${r.resolvedCount}개 반영`;
-    ul.appendChild(el('li', {},
+    const li = el('li', {},
       el('div', {}, el('span', { text: `총점 ${r.totalScore}점`, cls: 'my-score' })),
       el('div', { text: fmtTime(r.createdAt), cls: 'my-time' }),
       el('p', { text: r.summary, cls: 'my-summary' }),
-      el('div', { text: pinLine, cls: r.resolvedCount > 0 ? 'given-pins given-hit' : 'given-pins' })));
+      el('div', { text: pinLine, cls: r.resolvedCount > 0 ? 'given-pins given-hit' : 'given-pins' }));
+    if (r.thanked) li.appendChild(el('div', { text: '이력서 주인이 도움이 됐다고 했어요.', cls: 'given-thanks' }));
+    ul.appendChild(li);
   }
 }
 

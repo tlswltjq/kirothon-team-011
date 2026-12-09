@@ -566,11 +566,32 @@ function renderReviews(reviews) {
       attrs: { type: 'button', 'data-hide': r.reviewerLabel },
     });
     toggle.addEventListener('click', () => setHidden(r, !r.hidden, toggle));
+    // 도움이 됐어요(요구사항 27): 그 평가를 쓴 평가자에게만 전해지는 감사 표시.
+    const thanks = el('button', {
+      text: r.thanked ? '도움이 됐어요 ✓' : '도움이 됐어요',
+      cls: 'secondary my-hidebtn my-thanksbtn',
+      attrs: { type: 'button', 'data-thanks': r.reviewerLabel, 'aria-pressed': String(!!r.thanked) },
+    });
+    thanks.addEventListener('click', async () => {
+      thanks.disabled = true;
+      try {
+        await api(`/api/my/resumes/${encodeURIComponent(state.resumeId)}/versions/${encodeURIComponent(state.versionNo)}/reviews/${r.reviewerLabel}/thanks`,
+          { method: 'PUT', body: { thanked: !r.thanked } });
+        r.thanked = !r.thanked;
+        thanks.textContent = r.thanked ? '도움이 됐어요 ✓' : '도움이 됐어요';
+        thanks.setAttribute('aria-pressed', String(r.thanked));
+      } catch (e) {
+        setStatus(`바꾸지 못했어요. ${errorText(e)}`);
+      } finally {
+        thanks.disabled = false;
+      }
+    });
     const li = el('li', { cls: r.hidden ? 'my-hidden' : '' },
       head,
       el('div', { text: fmtTime(r.createdAt), cls: 'my-time' }));
     if (r.hidden) li.appendChild(el('p', { text: '숨긴 평가예요. 평균 점수와 핀 표시에서 빠져 있어요.', cls: 'muted' }));
     else li.appendChild(el('p', { text: r.summary, cls: 'my-summary' }));
+    if (!r.hidden) li.appendChild(thanks);
     li.appendChild(toggle);
     ul.appendChild(li);
   }

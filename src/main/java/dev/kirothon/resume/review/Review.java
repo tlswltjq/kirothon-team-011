@@ -43,6 +43,10 @@ public class Review {
     @Column(name = "hidden_at")
     private Instant hiddenAt;
 
+    /** 주인이 '도움이 됐어요'로 표시한 시각(요구사항 27). 그 평가를 쓴 평가자에게만 전해진다. */
+    @Column(name = "thanked_at")
+    private Instant thankedAt;
+
     protected Review() {
     }
 
@@ -69,6 +73,10 @@ public class Review {
 
     public String getSummary() {
         return summary;
+    }
+
+    public boolean isThanked() {
+        return thankedAt != null;
     }
 
     public boolean isHidden() {

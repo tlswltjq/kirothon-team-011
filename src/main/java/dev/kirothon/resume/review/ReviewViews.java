@@ -22,7 +22,10 @@ public final class ReviewViews {
 
     /** 평가자가 보는 자기 평가 한 건. 이력서·주인을 가리키는 값은 넣지 않는다(요구사항 20.2). */
     public record GivenReview(Instant createdAt, int totalScore, String summary, int pinCount,
-                              int resolvedCount) {
+                              int resolvedCount, boolean thanked) {
+    }
+
+    public record ThanksRequest(Boolean thanked) {
     }
 
     public record HideRequest(Boolean hidden) {
@@ -36,6 +39,6 @@ public final class ReviewViews {
 
     /** 주인용: 평가자 id·닉네임·토큰 없이 라벨(제출 순서)만. */
     public record OwnerReviewView(int reviewerLabel, int totalScore, String summary, Instant createdAt,
-                                  boolean sample, boolean hidden, List<PinView> pins) {
+                                  boolean sample, boolean hidden, boolean thanked, List<PinView> pins) {
     }
 }
