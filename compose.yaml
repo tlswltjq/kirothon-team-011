@@ -18,6 +18,7 @@ services:
       REVIEW_QUEUE_MODE: ${REVIEW_QUEUE_MODE:-uniform}
       REVIEW_MAX_PER_HOUR: ${REVIEW_MAX_PER_HOUR:-30}
       SIGNUP_MAX_PER_HOUR: ${SIGNUP_MAX_PER_HOUR:-120}
+      EMPTY_ACCOUNT_MAX_AGE_DAYS: ${EMPTY_ACCOUNT_MAX_AGE_DAYS:-30}
     volumes:
       - data:/data
     read_only: true

@@ -97,6 +97,7 @@ sequenceDiagram
 | ReviewController | 내가 남긴 평가(평가자 본인) | `GET /api/my/reviews` → [{createdAt,totalScore,summary,pinCount,resolvedCount}] 최신 50개. 이력서·버전 식별자와 숨김 여부는 응답에 없음 | 20.x |
 | ReviewService | 평가 도배 방지 | 제출 전 `countByReviewerIdAndCreatedAtAfter(now-1h) >= app.review.max-per-hour(기본 30)`이면 429 `REVIEW_RATE_LIMITED`. 평가자 행을 잠근 트랜잭션 안에서 세어 동시 제출도 상한을 넘지 못함 | 21.x |
 | SignupLimiter | 계정 발급 상한 | `POST /api/users`에서 `getRemoteAddr()`(`server.forward-headers-strategy=native`로 사설 프록시의 X-Forwarded-For 반영)별 정시 구간 카운터(메모리, 최대 5만 주소). `app.signup.max-per-hour`(기본 120) 초과 시 429 `SIGNUP_RATE_LIMITED` | 22.x |
+| EmptyAccountCleaner | 빈 익명 계정 정리 | 6시간마다 `created_at < now-30일`이고 이력서·남긴 평가가 없는 계정을 500개까지 삭제. 계정마다 사용자 행 잠금 후 다시 확인(첫 업로드·제출과 직렬화). `EMPTY_ACCOUNT_MAX_AGE_DAYS` | 30.x |
 | OwnerReviewController | 새 평가 알림 | `GET /api/my/new-review-count` → {count}. `resume_version.reviews_seen_at`(null 허용)을 평가 목록 조회 때 갱신. 알림 이전 데이터는 `SchemaFixups`가 DB마다 한 번(`app_meta` 표식) 본 것으로 표시. 목록·상세 응답에 `newReviewCount` 추가 | 23.x |
 | MyResumeController | 평가 받기 멈춤(주인 전용) | `PUT /api/my/resumes/{id}/versions/{no}/paused` {paused} → 204. `resume_version.paused_at`(null 허용). 후보 쿼리와 평가자용 `published()` 확인이 멈춘 버전을 제외 | 24.x |
 | ReviewController | 쓰던 평가 이어 쓰기 | `GET /api/review-queue/next?resume={versionId}`: 후보에 있으면 그 버전, 아니면 평소 선택(값은 조용히 무시). 임시 저장은 브라우저 `localStorage.reviewDraft`에만 둔다 | 26.x |

@@ -27,4 +27,6 @@ public interface ResumeRepository extends JpaRepository<Resume, UUID> {
     @Modifying
     @Query("update Resume r set r.sample = true where r.id = :id")
     int markSample(@Param("id") UUID id);
+
+    boolean existsByOwnerId(UUID ownerId);
 }

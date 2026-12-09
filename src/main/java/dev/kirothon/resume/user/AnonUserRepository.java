@@ -36,4 +36,11 @@ public interface AnonUserRepository extends JpaRepository<AnonUser, UUID> {
     @Modifying
     @Query("update AnonUser u set u.recoveryHash = :hash where u.id = :id")
     int replaceRecoveryHash(@Param("id") UUID id, @Param("hash") String hash);
+
+    /** 오래됐고 이력서도 남긴 평가도 없는 익명 계정(요구사항 30). 샘플 계정은 뺀다. */
+    @Query("select u.id from AnonUser u where u.sample = false and u.createdAt < :before "
+            + "and not exists (select 1 from Resume r where r.ownerId = u.id) "
+            + "and not exists (select 1 from Review rv where rv.reviewerId = u.id) order by u.createdAt asc")
+    java.util.List<UUID> findEmptyOlderThan(@Param("before") java.time.Instant before,
+                                            org.springframework.data.domain.Pageable page);
 }
