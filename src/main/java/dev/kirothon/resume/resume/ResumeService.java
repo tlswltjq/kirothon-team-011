@@ -236,7 +236,7 @@ public class ResumeService {
             throw ApiException.validation("targetRole", "지원 직무는 1~40자여야 합니다.");
         }
         if (finder.containsContactPattern(role)) {
-            throw ApiException.validation("targetRole", "지원 직무에는 이메일·전화번호·URL을 쓸 수 없습니다.");
+            throw ApiException.validation("targetRole", "지원 직무에는 이메일·전화번호·URL·주민등록번호·생년월일을 쓸 수 없습니다.");
         }
     }
 
