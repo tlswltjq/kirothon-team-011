@@ -28,7 +28,9 @@ public class MaskRegionRow {
     @Column(name = "page_no", nullable = false)
     private int pageNo;
 
+    // 문자열 열로 둔다. H2의 ENUM 열은 값 목록이 열 정의에 박혀, 종류를 늘리면 기존 DB에서 저장이 실패한다.
     @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
     @Column(nullable = false, length = 10)
     private RegionType type;
 

@@ -559,4 +559,15 @@ class MyResumeApiTest {
         mvc.perform(get("/api/versions/" + v2.versionId() + "/diff").header("X-Anon-Token", other))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void req28_residentNumberAndLabeledBirthDateAreMaskedAndCounted() throws Exception {
+        String token = newToken();
+        mvc.perform(multipart("/api/my/resumes")
+                        .file(file(ResumePdfs.resume("ID 950312-1234567 DOB: 1995-03-12")))
+                        .param("title", "제목").param("targetRole", "백엔드 개발자").header("X-Anon-Token", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version.preview.counts.IDNUM").value(2))
+                .andExpect(jsonPath("$.version.preview.counts.PHONE").value(1));
+    }
 }

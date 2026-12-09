@@ -50,6 +50,20 @@ public class MaskRegionFinder {
                     + "|\\(0\\d{1,2}\\) ?\\d{3,4}" + SEP + "\\d{4}"
                     + ")(?!\\d)");
 
+    private static final String YMD = "(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])";
+
+    /**
+     * 주민등록번호·외국인등록번호(뒷자리가 *나 X로 가려진 표기 포함)와, '생년월일' 같은 표지가 붙은 날짜(요구사항 28).
+     * 표지 없는 날짜는 경력 기간일 수 있어 건드리지 않는다.
+     */
+    static final Pattern IDNUM = Pattern.compile(
+            "(?<!\\d)\\d{2}" + YMD + " ?- ?[1-8][\\d*Xx]{6}(?![\\d*Xx])"
+                    + "|(?<!\\d)\\d{2}" + YMD + "[1-8]\\d{6}(?!\\d)"
+                    + "|(?:생년월일|생일|출생(?:일)?|Date of Birth|Birth(?:day|date)?|DOB)\\s*[:：]?\\s*"
+                    + "(?:(?:19|20)\\d{2}\\s*[.\\-/년]\\s*\\d{1,2}\\s*[.\\-/월]\\s*\\d{1,2}\\s*일?"
+                    + "|\\d{2}\\s*[.\\-/]\\s*\\d{1,2}\\s*[.\\-/]\\s*\\d{1,2}|\\d{2}" + YMD + "(?!\\d))",
+            Pattern.CASE_INSENSITIVE);
+
     /** 지원 직무 검사(요구사항 2.12): 이메일·URL·전화 패턴이 하나라도 있으면 true. */
     public boolean containsContactPattern(String text) {
         if (text == null) {
@@ -92,7 +106,10 @@ public class MaskRegionFinder {
             }
         }
 
-        // 2. 이메일 -> URL -> 전화
+        // 2. 주민등록번호·생년월일(전화 패턴보다 먼저 잡아 종류가 바르게 세어지게 한다) -> 이메일 -> URL -> 전화
+        for (LineText line : lines) {
+            scan(line, IDNUM, RegionType.IDNUM, regions);
+        }
         for (LineText line : lines) {
             scan(line, EMAIL, RegionType.EMAIL, regions);
         }

@@ -294,4 +294,26 @@ class MaskRegionFinderTest {
         assertThat(plan.nameCandidate()).isNull();
         assertThat(plan.regions()).isEmpty();
     }
+
+    // --- 주민등록번호·생년월일 (요구사항 28) ---
+
+    @ParameterizedTest
+    @ValueSource(strings = {"950312-1234567", "9503121234567", "950312 - 2******", "010203-4XXXXXX",
+        "생년월일: 1995.03.12", "생년월일 1995년 3월 12일", "출생 95.03.12", "DOB: 1995-03-12",
+        "Date of Birth 1995/3/12", "생일 950312"})
+    void idnum_28_1(String text) {
+        MaskPlan plan = find("인적 " + text + " 끝");
+        assertThat(count(plan, RegionType.IDNUM)).isEqualTo(1);
+        assertThat(count(plan, RegionType.PHONE)).isZero();
+        MaskRegion r = plan.regions().get(0);
+        assertThat(r.box().x()).isEqualTo(3 * W - 1);
+        assertThat(r.box().width()).isEqualTo(text.length() * W + 2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2019.03 ~ 2021.12 백엔드 개발", "2021년 3월 12일 입사", "매출 9503121234567890원",
+        "951312-1234567", "950312-9234567", "주문 950312-12345678", "버전 1995.03.12 배포"})
+    void idnum_28_2_notMatched(String text) {
+        assertThat(count(find(text), RegionType.IDNUM)).isZero();
+    }
 }
